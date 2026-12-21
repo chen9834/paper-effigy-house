@@ -4,13 +4,35 @@
 // external requests and zero console errors, then captures the four dossier screenshots.
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+// Chromium resolution, in order: $CHROMIUM_PATH, the browser playwright-core
+// bundles for its own revision, any chromium already in the playwright
+// cache, then playwright-core's default lookup.
+function chromiumPath() {
+  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
+  try {
+    const bundled = chromium.executablePath();
+    if (bundled && existsSync(bundled)) return bundled;
+  } catch { /* fall through to the cache scan */ }
+  const cache = join(homedir(), '.cache', 'ms-playwright');
+  if (existsSync(cache)) {
+    const builds = readdirSync(cache).filter((d) => d.startsWith('chromium-')).sort().reverse();
+    for (const b of builds) {
+      const exe = join(cache, b, 'chrome-linux64', 'chrome');
+      if (existsSync(exe)) return exe;
+    }
+  }
+  return undefined;
+}
 
 const PORT = 8080;
 const server = spawn('node', ['serve.ts'], { cwd: new URL('.', import.meta.url).pathname, stdio: 'pipe' });
 await new Promise((r) => setTimeout(r, 900));
 
-const browser = await chromium.launch({ executablePath: '/home/hatch/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome' });
+const browser = await chromium.launch({ executablePath: chromiumPath() });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const requests = [];
 const errors = [];

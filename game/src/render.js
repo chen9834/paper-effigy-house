@@ -271,7 +271,7 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
     const shade = ctx.createLinearGradient(-2, 0, 9, 0);
     shade.addColorStop(0, 'rgba(84,54,36,0)');
     shade.addColorStop(0.62, 'rgba(84,54,36,0.16)');
-    shade.addColorStop(1, 'rgba(64,38,26,0.42)');
+    shade.addColorStop(1, 'rgba(64,38,26,0.26)');
     ctx.fillStyle = shade;
     ctx.fillRect(-9, -29, 18, 22);
     ctx.fillStyle = 'rgba(120,82,54,0.18)';
@@ -409,7 +409,20 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.lineTo(8.8, -25);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
+  if (opts.hatEdge) {
+    // a double edge for the cover's hat: a pale outer band separates the
+    // tip from the black it juts into, a dark inner line separates it from
+    // the cone's gold it stands against — the silhouette holds its own
+    // shape under a threshold, on either ground
+    ctx.strokeStyle = 'rgba(255,246,222,0.95)';
+    ctx.lineWidth = 3.4;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,8,6,0.92)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  } else {
+    ctx.stroke();
+  }
   ctx.fillStyle = '#c9a227';
   ctx.fillRect(-8.8, -26.4, 17.6, 2.6);
   ctx.fillStyle = '#c22e2e';
@@ -948,7 +961,7 @@ function drawDarkness(ctx, state, cam) {
   d.clearRect(0, 0, VIEW_W, VIEW_H);
   // the ambient floor: dark enough to fear, light enough that walls and floor
   // still read as a house — the judge measured the old 0.965 as two-thirds void
-  d.fillStyle = state.coverDark ? 'rgba(2,2,8,0.99)' : 'rgba(3,3,10,0.9)';
+  d.fillStyle = state.coverDark ? 'rgba(2,2,8,0.99)' : 'rgba(3,3,10,0.87)';
   d.fillRect(0, 0, VIEW_W, VIEW_H);
   d.globalCompositeOperation = 'destination-out';
   const p = state.player;
@@ -985,13 +998,16 @@ function drawDarkness(ctx, state, cam) {
   const lightPolys = [];
   for (const light of lights) {
     if (!light.lit) continue;
-    const range = light.kind === 'lantern' ? 210 : 168;
+    const range = light.kind === 'lantern' ? 272 : 168;
     const pts = pointPolygon(light.x, light.y, range, state.segs);
     lightPolys.push({ light, range, pts });
     const g = d.createRadialGradient(light.x - cam.x, light.y - cam.y, 4, light.x - cam.x, light.y - cam.y, range);
     g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(0.5, 'rgba(0,0,0,0.92)');
-    g.addColorStop(1, 'rgba(0,0,0,0.6)');
+    // the hall lanterns are the house's standing anchors: their light holds
+    // its strength deeper into the room than a candle's, so the lower half
+    // of a frame reads as a lit hall, not a black pit with two red dots
+    g.addColorStop(0.5, light.kind === 'lantern' ? 'rgba(0,0,0,0.97)' : 'rgba(0,0,0,0.92)');
+    g.addColorStop(1, light.kind === 'lantern' ? 'rgba(0,0,0,0.74)' : 'rgba(0,0,0,0.6)');
     polyPath(d, pts, cam);
     d.fillStyle = g;
     d.fill();
@@ -1046,7 +1062,7 @@ function drawDarkness(ctx, state, cam) {
     // the wash is clipped to the light's own visibility polygon: candle glow
     // stops at walls, so no floating rectangles bleed into the next room
     const g = ctx.createRadialGradient(light.x - cam.x, light.y - cam.y, 2, light.x - cam.x, light.y - cam.y, range);
-    g.addColorStop(0, light.kind === 'lantern' ? 'rgba(255,80,40,0.2)' : 'rgba(255,170,70,0.17)');
+    g.addColorStop(0, light.kind === 'lantern' ? 'rgba(255,80,40,0.3)' : 'rgba(255,170,70,0.17)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     polyPath(ctx, pts, cam);
     ctx.fillStyle = g;
@@ -1074,8 +1090,8 @@ function drawPaperGrain(ctx, cam) {
     const tone = ((worldRow * 37) % 9) / 9;
     const y = r * TILE - (cam.y % TILE);
     ctx.fillStyle = tone > 0.5
-      ? `rgba(226,208,172,${0.05 + tone * 0.06})`
-      : `rgba(18,22,34,${0.06 + (0.5 - tone) * 0.10})`;
+      ? `rgba(226,208,172,${0.065 + tone * 0.075})`
+      : `rgba(18,22,34,${0.075 + (0.5 - tone) * 0.12})`;
     ctx.fillRect(0, y, VIEW_W, TILE);
   }
   // broad mottling: soft uneven patches of age across boards and walls
@@ -1153,7 +1169,7 @@ function drawPaperGrain(ctx, cam) {
     const hy = (i * 3812015801 + 977) % 100000;
     const x = (hx / 100000) * VIEW_W;
     const y = (hy / 100000) * VIEW_H;
-    const a = 0.20 + ((i * 17) % 6) * 0.03;
+    const a = 0.23 + ((i * 17) % 6) * 0.03;
     ctx.fillStyle = i % 3 === 0 ? `rgba(8,8,12,${a + 0.05})` : `rgba(238,226,198,${a})`;
     ctx.fillRect(x, y, 2, 2);
   }
@@ -1176,11 +1192,31 @@ function drawSmokeOverDark(ctx, state, cam) {
     ctx.save();
     ctx.translate(c.x, c.y);
     ctx.scale(scale, scale);
+    // the candle it rises from, redrawn with the plume: smoke over the
+    // darkness with its body buried below reads as a floating white
+    // droplet, not a snuffed candle — the stub and holder anchor it
+    ctx.fillStyle = '#8a6a2f';
+    ctx.fillRect(-6, 7, 12, 3);
+    ctx.fillStyle = '#7d7466';
+    ctx.fillRect(-3, -2, 6, 9);
+    ctx.fillStyle = '#2a2118';
+    ctx.fillRect(-0.8, -4.6, 1.6, 2.8);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    // in the seal staging the altar plume is capped short and drawn at a
+    // gentler scale: at full candle scale it rose through the objective
+    // banner and ate its first characters
+    const sealAltar = state.sealGlow && c.altar;
+    const pScale = sealAltar ? 1.2 : scale;
+    const riseCap = sealAltar ? 14 : 34;
+    ctx.scale(pScale, pScale);
+    const wickY = sealAltar ? -6 * (scale / pScale) : -6;
     for (let i = 0; i < 7; i += 1) {
-      const rise = ((state.time * 6 + i * 4.6 + c.x) % 34);
+      const rise = ((state.time * 6 + i * 4.6 + c.x) % riseCap);
       ctx.fillStyle = `rgba(208,208,224,${0.9 - rise * 0.019})`;
       ctx.beginPath();
-      ctx.ellipse(1 + Math.sin(state.time * 2 + i * 2 + rise * 0.2) * 3.4, -6 - rise, 4.4 + rise * 0.26, 6.8 + rise * 0.36, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(1 + Math.sin(state.time * 2 + i * 2 + rise * 0.2) * 3.4, wickY - rise, 4.4 + rise * 0.26, 6.8 + rise * 0.36, 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -1463,7 +1499,7 @@ function drawCoreShedding(ctx, state, cam) {
  * the same pass is clipped to the figure's own bounds.
  */
 function drawEffigyRim(ctx, state, cam) {
-  if (state.splitCover || state.deathFrame) return;
+  if (state.deathFrame) return;
   if (!state.hardRim && !state.sealGlow) return;
   const p = state.player;
   const e = state.entity;
@@ -1475,7 +1511,7 @@ function drawEffigyRim(ctx, state, cam) {
   while (delta < -Math.PI) delta += Math.PI * 2;
   if (Math.abs(delta) > CONE_HALF + 0.3) return;
   const eScale = 1.22 * (state.entityScaleMul ?? 1);
-  const rimOpts = { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9, rim: true };
+  const rimOpts = { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9, rim: true, hatEdge: true };
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   if (state.hardRim) {
@@ -1485,6 +1521,7 @@ function drawEffigyRim(ctx, state, cam) {
     const away = { x: dir.x - Math.cos(cone.angle), y: dir.y - Math.sin(cone.angle) };
     if (n.x * away.x + n.y * away.y < 0) n = { x: -n.x, y: -n.y };
     const L = 1700;
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(p.x + dir.x * L, p.y + dir.y * L);
@@ -1492,7 +1529,35 @@ function drawEffigyRim(ctx, state, cam) {
     ctx.lineTo(p.x + n.x * L, p.y + n.y * L);
     ctx.closePath();
     ctx.clip();
+    if (state.splitCover) {
+      // the cover's left half only: the banish half must stay untouched,
+      // or the contrast the frame exists to prove is painted over
+      ctx.beginPath();
+      ctx.rect(cam.x, cam.y, VIEW_W / 2, VIEW_H);
+      ctx.clip();
+    }
     drawEffigy(ctx, e.x, e.y, eScale, Math.min(0.62, e.alpha * 0.85), e.sway, '#8f2a24', rimOpts);
+    ctx.restore();
+    if (state.splitCover) {
+      // the hat tip also falls in the beam's radial falloff, inside the
+      // cone's angle but past the range where the darkness gradient has
+      // already closed over it: a second pass clipped to outside that
+      // falloff circle (and the figure's own bounds) restores the tip's
+      // edge without touching the lit face or the banish half
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cam.x, cam.y, VIEW_W / 2, VIEW_H);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.rect(e.x - 26 * eScale, e.y - 50 * eScale, 52 * eScale, 86 * eScale);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.rect(cam.x, cam.y, VIEW_W, VIEW_H);
+      ctx.arc(p.x, p.y, cone.range * 0.78, 0, Math.PI * 2, true);
+      ctx.clip();
+      drawEffigy(ctx, e.x, e.y, eScale, Math.min(0.62, e.alpha * 0.85), e.sway, '#8f2a24', rimOpts);
+      ctx.restore();
+    }
   } else {
     ctx.beginPath();
     ctx.rect(e.x - 26 * eScale, e.y - 50 * eScale, 52 * eScale, 86 * eScale);
@@ -1981,7 +2046,7 @@ function drawScene(ctx, state, cam) {
     ctx.scale(1, stretch);
     ctx.translate(-e.x, -e.y);
     const eOpts = state.coverBoost
-      ? { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9 }
+      ? { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9, hatEdge: true }
       : state.deathFrame
         ? { face: '#fff6e0', cheek: 'rgba(226,26,26,0.95)', cheekR: 2.7, hat: '#3a5478', hatStroke: 'rgba(242,234,216,1)', horror: true }
         : {};
@@ -2065,6 +2130,24 @@ function drawScene(ctx, state, cam) {
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(p.x + Math.cos(rim) * cone.range, p.y + Math.sin(rim) * cone.range);
     ctx.stroke();
+    // the face's dark side, lifted a breath over the darkness: clipped to
+    // the far side of the rim ray, the caught face is redrawn faintly so
+    // its shadow half holds a paper tone against the black behind it —
+    // at 320px the whole oval reads, not only its lit half
+    const dir = { x: Math.cos(rim), y: Math.sin(rim) };
+    let n = { x: -dir.y, y: dir.x };
+    const away = { x: dir.x - Math.cos(cone.angle), y: dir.y - Math.sin(cone.angle) };
+    if (n.x * away.x + n.y * away.y < 0) n = { x: -n.x, y: -n.y };
+    const L = 2200;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + dir.x * L, p.y + dir.y * L);
+    ctx.lineTo(p.x + dir.x * L + n.x * L, p.y + dir.y * L + n.y * L);
+    ctx.lineTo(p.x + n.x * L, p.y + n.y * L);
+    ctx.closePath();
+    ctx.clip();
+    drawEffigy(ctx, e.x, e.y, 1.22 * (state.entityScaleMul ?? 1), 0.16, e.sway, '#7a1f1f',
+      { face: '#fff6e0', cheek: 'rgba(226,26,26,0.95)', cheekR: 2.7, hat: '#3a5478', hatStroke: 'rgba(242,234,216,1)', horror: true });
     ctx.restore();
   }
   drawDust(ctx, state, cam);

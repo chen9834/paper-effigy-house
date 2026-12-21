@@ -44,7 +44,9 @@ export function stageShot(name, state, step) {
     // reads as a paper figure — pointed hat, white face, red robe — not a
     // white droplet; the hall lanterns burn as lit anchors in the lower
     // third, so no half of the frame is dead black
-    state.camOverride = { x: 170, y: 30 };
+    // camera shifted left and down from the ninth pass: more of the lit
+    // study and hall in frame, less of the black the old framing kept
+    state.camOverride = { x: 135, y: 58 };
     state.entityScaleMul = 3.0;
     state.hardRim = true;
     // one shrine candle burns top-right as a lit anchor; the rest of the
@@ -101,7 +103,11 @@ export function stageShot(name, state, step) {
     e.x = 430;
     e.y = 985;
     state.entityScaleMul = 11.1;
-    p.aim = aimAtEdge(p, { x: e.x, y: e.y - 244 }, 0.05);
+    // the rim ray is aimed through the eye line (face centre sits at
+    // e.y-244, the eyes at e.y-252): factor 0 puts the cone's outer
+    // boundary exactly on the bearing to that point, so the slice crosses
+    // the face at the eyes, not down at the mouth
+    p.aim = aimAtEdge(p, { x: e.x, y: e.y - 252 }, 0);
     state.camOverride = { x: 0, y: 381 };
     state.deathFrame = true;
     p.sanity = 4;

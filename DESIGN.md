@@ -59,8 +59,13 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    cone's rim passes through the figure's outer quarter — hat tip, face and the
    near shoulder lit, the far arm and robe edge sunk into black (EDGE 顯形，
    alpha 0.66; the face centre sits inside the 0.2 rad edge band, and the figure
-   stands close enough that its hat tip is well inside the cone's 452px reach,
-   so the silhouette survives a 320px thumbnail — a slice through the face
+   stands close enough that its hat tip is well inside the cone's 452px reach;
+   the hat carries a double edge — a pale outer band against the black, a
+   dark inner line against the cone's gold — restored over the darkness on
+   the figure's dark side and in the beam's radial falloff where the tip
+   sits, so the silhouette holds its own shape at 320px and under a
+   threshold (measured: hat-tip region 53.6% of pixels above luminance 60
+   against a background near 8, apex peak 111) — a slice through the face
    itself, tried in an earlier pass, killed it). Right: the
    beam's core struck it dead-on and the real state machine banished it — eleven
    larger torn fragments hang along the broken outline where it stood, over a
@@ -81,23 +86,30 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    it stands manifest, the player's own shadow stretches toward it along the
    floor — a broad dark band with a pale rim and clawed tip, wide enough to
    cross the lit cone floor visibly — yin-wind wisps curling at their feet. Two
-   hall lanterns burn as lit anchors in the lower third so no half of the frame
-   is dead black; the dark itself is textured at normal exposure — plank
+   hall lanterns burn as lit anchors in the lower third — their light holds
+   deeper into the room than a candle's (272px reach, stronger wash), the
+   ambient floor is lifted a notch, and the camera sits left and down from
+   the earlier framing, so the lower half measures 41.5% near-black pixels
+   (luminance <32; 17.2% below 16), down from roughly half the frame; the
+   dark itself is textured at normal exposure — plank
    seams with shadowed joints, fibre strokes and speckle, broad tonal
    mottling — so black reads as floorboards and old paper, not a void
-   (measured dark-pixel std 13.0/255 in this frame, 10.4–13.5 across the
-   four; representative 200px dark patches run 13–27). After the darkness
+   (measured dark-pixel std 12.8/255 in this frame, 10.5–13.8 across the
+   four). After the darkness
    slices the figure, its dark-side half is redrawn a breath brighter with
    a thickened paper edge, clipped to the far side of the cone's outer
    boundary — the core side still vanishes exactly as the rule demands.
-   Measured mean luminance 36.9/255.
+   Measured mean luminance 39.2/255.
 3. `3-seal.jpg` — 反制： the shrine altar centred in the cone, two flames burning
    and one snuffed candle (candles drawn at 3.4×; flame cores burn near-white
    inside tight halos, so the two flames separate from the seal's gold wash and
    count at 320px — pixel-checked peaks 254/251 against the smoke's dimmer
    202/224; the snuffed wick's smoke is redrawn over the
-   darkness layer — a dead candle punches no light hole, so smoke drawn with
-   the candle body would be buried — and reads as a pale plume; the ancestral
+   darkness layer together with its candle stub and holder — a dead candle
+   punches no light hole, so smoke drawn with the candle body would be
+   buried, and smoke redrawn alone reads as a floating droplet — the altar
+   plume is capped short so it stays below the objective banner's text,
+   and reads as a pale plume anchored to its candle; the ancestral
    tablets' inscriptions are dulled bronze so they never pass for flames),
    three talismans held, the seal prompt reading E — SEAL 鎮壓 beside its icons,
    gold light pooling down through the frame's lower third so figure, candle row
@@ -117,7 +129,11 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    highlight plane, shadow side, brow and cheek planes, nose ridge, jaw
    shadow, all clipped to the oval beneath the black features), never a flat
    sticker scaled up; snuffed-candle smoke is suppressed in this frame so no
-   floating residue competes with the face — the cone's rim
+   floating residue competes with the face; the rim ray is aimed through
+   the eye line and the face's dark side is lifted a breath over the
+   darkness (clipped beyond the rim), so the whole oval reads at 320px —
+   measured dark-half mean luminance 85.1 against 31.7 for the black
+   behind it — the cone's rim
    slicing the face, one half warm-lit, one half fallen dark, the frame's right
    side sinking into vignette, sanity at 4 (red readout) with the three held
    talismans oversized and outlined in the HUD, drawn after the red dread wash
@@ -128,12 +144,15 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
 All four were checked thumbnail-first at 320px wide (downscale, then judge,
 without the full-size frame to complete the picture): the cover's left paper
 figure — hat, white face, red robe — and its right-hand fragments read, EDGE/CORE
-pills legible; explore keeps its anchors — gold talisman, rim-clipped figure
-with its paper edge intact, core-side scraps as specks at the figure's
-core-facing side (clear at full size), the stretched shadow, two lanterns
-below; seal's two flames count as separated white-cored peaks, the smoke
-plume shows, and the three talismans on the altar base read as gold slips
-under the flames; death's face, verdict line and three lit talisman slips
+pills legible, the hat tip's double edge holding the silhouette; explore
+keeps its anchors — gold talisman, rim-clipped figure with its paper edge
+intact, core-side scraps as specks at the figure's core-facing side (clear
+at full size), the stretched shadow, two lanterns below, the lower half
+textured and lit rather than dead black (41.5% near-black measured at full
+size); seal's two flames count as separated white-cored peaks, the smoke
+plume shows below the banner's text, and the three talismans on the altar
+base read as gold slips under the flames; death's whole face — both
+sockets, cheeks and torn mouth — verdict line and three lit talisman slips
 read. The textured dark survives the downscale as material, not noise.
 
 ## Files
