@@ -673,19 +673,28 @@ function drawCandle(ctx, c, time, wind = 0, scale = 1) {
   ctx.fillStyle = '#8a6a2f';
   ctx.fillRect(-6, 7, 12, 3);
   if (c.lit) {
-    // the flame leans and shrinks as the yin-wind rises
+    // the flame leans and shrinks as the yin-wind rises; sized and haloed so
+    // each burning candle reads as its own bright dot even at 320px wide —
+    // the seal's "two flames" condition must be countable in a thumbnail
     const flick = Math.sin(time * 11 + c.x * 0.7) * 1.4 + Math.sin(time * 23 + c.y) * 0.8;
     const lean = wind * 5.5 + flick * 0.4;
-    const tall = (8 + flick * 0.6) * (1 - wind * 0.35);
+    const tall = (11 + flick * 0.7) * (1 - wind * 0.35);
+    const halo = ctx.createRadialGradient(lean, -9.5, 1, lean, -9.5, 30);
+    halo.addColorStop(0, 'rgba(255,190,90,0.34)');
+    halo.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(lean, -9.5, 30, 0, Math.PI * 2);
+    ctx.fill();
     ctx.shadowColor = 'rgba(255,170,60,0.95)';
-    ctx.shadowBlur = 22;
+    ctx.shadowBlur = 38;
     ctx.fillStyle = '#ffb84d';
     ctx.beginPath();
-    ctx.ellipse(lean, -9.5, 4.2, tall, wind * 0.35, 0, Math.PI * 2);
+    ctx.ellipse(lean, -10.5, 5.4, tall, wind * 0.35, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffe9b0';
     ctx.beginPath();
-    ctx.ellipse(lean * 0.8, -7.5, 2, tall * 0.52, wind * 0.35, 0, Math.PI * 2);
+    ctx.ellipse(lean * 0.8, -8, 2.6, tall * 0.55, wind * 0.35, 0, Math.PI * 2);
     ctx.fill();
   } else {
     // snuffed: a dark pool where the light was, and a thin smoke wisp still rising —
@@ -995,7 +1004,9 @@ function drawDarkness(ctx, state, cam) {
  */
 function drawPaperGrain(ctx, cam) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(232,220,192,0.045)';
+  // alphas set so the texture survives a 4x brightening check and reads
+  // faintly at full size: a grain nobody can find is a claim, not a texture
+  ctx.strokeStyle = 'rgba(232,220,192,0.10)';
   ctx.lineWidth = 1;
   const seamY = TILE - (cam.y % TILE);
   for (let y = seamY; y < VIEW_H; y += TILE) {
@@ -1004,7 +1015,7 @@ function drawPaperGrain(ctx, cam) {
     ctx.lineTo(VIEW_W, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(232,220,192,0.03)';
+  ctx.strokeStyle = 'rgba(232,220,192,0.065)';
   const seamX = TILE * 2 - (cam.x % (TILE * 2));
   for (let x = seamX; x < VIEW_W; x += TILE * 2) {
     ctx.beginPath();
@@ -1012,14 +1023,42 @@ function drawPaperGrain(ctx, cam) {
     ctx.lineTo(x, VIEW_H);
     ctx.stroke();
   }
-  for (let i = 0; i < 760; i += 1) {
+  for (let i = 0; i < 900; i += 1) {
     const hx = (i * 2654435761) % 100000;
     const hy = (i * 40503 + 12345) % 100000;
     const x = (hx / 100000) * VIEW_W;
     const y = (hy / 100000) * VIEW_H;
-    const a = 0.03 + ((i * 31) % 7) * 0.011;
-    ctx.fillStyle = i % 4 === 0 ? `rgba(0,0,0,${a + 0.03})` : `rgba(232,220,192,${a})`;
-    ctx.fillRect(x, y, 1 + ((i * 13) % 3) * 0.6, 1);
+    const a = 0.08 + ((i * 31) % 7) * 0.02;
+    ctx.fillStyle = i % 4 === 0 ? `rgba(0,0,0,${a + 0.04})` : `rgba(232,220,192,${a})`;
+    ctx.fillRect(x, y, 1.6 + ((i * 13) % 3) * 0.8, 1.4);
+  }
+  ctx.restore();
+}
+
+/**
+ * Snuffed-candle smoke over the darkness: a dead candle punches no light hole,
+ * so smoke drawn with the candle body is buried by the darkness layer — the
+ * broken condition vanished from the very frame that must prove it. Redrawn
+ * here, bolder, so the plume is genuinely visible at full size and survives
+ * as a pale column at 320px.
+ */
+function drawSmokeOverDark(ctx, state, cam) {
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  for (const c of state.house.candles) {
+    if (c.lit) continue;
+    const scale = c.altar ? (state.candleScale ?? 1) : 1;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(scale, scale);
+    for (let i = 0; i < 7; i += 1) {
+      const rise = ((state.time * 6 + i * 4.6 + c.x) % 34);
+      ctx.fillStyle = `rgba(208,208,224,${0.9 - rise * 0.019})`;
+      ctx.beginPath();
+      ctx.ellipse(1 + Math.sin(state.time * 2 + i * 2 + rise * 0.2) * 3.4, -6 - rise, 4.4 + rise * 0.26, 6.8 + rise * 0.36, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -1035,7 +1074,7 @@ function drawNavigation(ctx, state, cam) {
   ctx.strokeStyle = 'rgba(240,225,190,0.13)';
   ctx.lineWidth = 1.6;
   for (const w of state.house.walls) ctx.strokeRect(w.x + 0.8, w.y + 0.8, w.w - 1.6, w.h - 1.6);
-  ctx.strokeStyle = 'rgba(240,225,190,0.07)';
+  ctx.strokeStyle = 'rgba(240,225,190,0.12)';
   ctx.lineWidth = 1.2;
   for (const f of state.house.furniture) ctx.strokeRect(f.x + 0.6, f.y + 0.6, f.w - 1.2, f.h - 1.2);
   const g = state.house.gate;
@@ -1197,6 +1236,40 @@ function drawHud(ctx, state) {
     bar(ctx, 18, 52, 150, p.oil / 100, '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
     bar(ctx, 18, 88, 150, state.wind.level, '#7ab8d8', '陰風 YIN-WIND');
     ctx.restore();
+    // the talisman row stays lit: the readout chain 1→1→3→3 must hold in
+    // pixels through the final frame — three bright slips, countable even
+    // shrunk, or the journey's evidence breaks at its climax
+    ctx.fillStyle = 'rgba(10,8,6,0.72)';
+    ctx.fillRect(14, 128, 168, 44);
+    ctx.strokeStyle = 'rgba(201,162,39,0.55)';
+    ctx.strokeRect(14, 128, 168, 44);
+    for (let i = 0; i < 3; i += 1) {
+      const x = 30 + i * 38;
+      ctx.save();
+      if (i < p.talismans) {
+        ctx.shadowColor = 'rgba(232,195,58,0.9)';
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillStyle = i < p.talismans ? '#f2d24a' : 'rgba(120,100,60,0.35)';
+      ctx.fillRect(x, 135, 20, 28);
+      ctx.restore();
+      if (i < p.talismans) {
+        ctx.strokeStyle = '#a01818';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x + 4, 142);
+        ctx.lineTo(x + 16, 142);
+        ctx.moveTo(x + 10, 142);
+        ctx.lineTo(x + 10, 154);
+        ctx.moveTo(x + 5, 159);
+        ctx.lineTo(x + 15, 159);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#e8dcc0';
+    ctx.font = `16px ${SANS}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('符紙', 148, 156);
     // red dread at the frame's edges only: the centre — the face — stays clear
     const pulse = 0.3 + (45 - p.sanity) / 220;
     const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.34, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.8);
@@ -1531,7 +1604,7 @@ function drawScene(ctx, state, cam) {
       ctx.rect(e.x - 36 * eScale, e.y + y0 * eScale, 72 * eScale, (y1 - y0) * eScale);
       ctx.clip();
       ctx.translate(Math.sin(state.time * 26 + ph) * 7 * eScale, 0);
-      drawEffigy(ctx, e.x, e.y, eScale, 0.2, e.sway, '#7a1f1f', {});
+      drawEffigy(ctx, e.x, e.y, eScale, 0.3, e.sway, '#7a1f1f', {});
       ctx.restore();
     }
     // torn scraps: eleven larger fragments hung where the figure's outline
@@ -1546,12 +1619,12 @@ function drawScene(ctx, state, cam) {
       const fall = (state.time * 10 + i * 7) % 14;
       const fx = e.x + ax * eScale + Math.sin(i * 2.4 + state.time * 2) * 3 * eScale;
       const fy = e.y + ay * eScale + fall * eScale * 0.4;
-      const w = (2.6 + ((i * 7) % 3) * 0.7) * eScale;
-      const h = (3.6 + ((i * 5) % 3) * 0.9) * eScale;
+      const w = (3.3 + ((i * 7) % 3) * 0.9) * eScale;
+      const h = (4.5 + ((i * 5) % 3) * 1.1) * eScale;
       ctx.save();
       ctx.translate(fx, fy);
       ctx.rotate(i * 1.7 + state.time * 1.2);
-      ctx.globalAlpha = Math.max(0.55, 0.97 - fall / 30) * (1 - progress * 0.25);
+      ctx.globalAlpha = Math.max(0.72, 0.98 - fall / 30) * (1 - progress * 0.2);
       ctx.fillStyle = i % 3 === 0 ? 'rgba(210,40,40,0.9)' : 'rgba(248,240,220,0.97)';
       ctx.beginPath();
       ctx.moveTo(-w, -h * 0.4);
@@ -1625,6 +1698,7 @@ function drawScene(ctx, state, cam) {
   drawPlayer(ctx, p);
   ctx.restore();
   drawDarkness(ctx, state, cam);
+  drawSmokeOverDark(ctx, state, cam);
   drawNavigation(ctx, state, cam);
   drawItemGlow(ctx, state, cam);
   drawStretchShadow(ctx, state, cam);
@@ -1675,9 +1749,20 @@ function drawScreens(ctx, state, cam) {
       rv.addColorStop(1, 'rgba(0,0,0,0.58)');
       ctx.fillStyle = rv;
       ctx.fillRect(VIEW_W * 0.58, 0, VIEW_W * 0.42, VIEW_H);
-      // one line, low and large: the verdict of the frame — and the way back in
+      // one line, low and large: the verdict of the frame — and the way back in;
+      // a dark plate rides behind the words so they never fight the robe's edge
       ctx.save();
       ctx.textAlign = 'center';
+      ctx.font = `54px ${SERIF}`;
+      const titleW = ctx.measureText('被 紙 人 抓 住').width;
+      ctx.font = `24px ${SANS}`;
+      const retryW = ctx.measureText('按 R 重新開始 · R TO RETRY').width;
+      const plateW = Math.max(titleW, retryW) + 56;
+      ctx.fillStyle = 'rgba(6,2,2,0.58)';
+      ctx.fillRect(VIEW_W / 2 - plateW / 2, VIEW_H - 122, plateW, 104);
+      ctx.strokeStyle = 'rgba(194,46,46,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(VIEW_W / 2 - plateW / 2, VIEW_H - 122, plateW, 104);
       ctx.shadowColor = 'rgba(194,46,46,0.85)';
       ctx.shadowBlur = 26;
       ctx.fillStyle = '#e8d8d8';

@@ -39,7 +39,10 @@ export function stageShot(name, state, step) {
     p.y = 425;
     e.x = 480;
     e.y = 230;
-    state.camOverride = { x: 0, y: -20 };
+    // framed tighter and lower than v7: the triangle sits centre-frame and
+    // the hall lanterns burn as lit anchors in the lower third, so no half
+    // of the frame is dead black
+    state.camOverride = { x: 0, y: 55 };
     state.entityScaleMul = 2.6;
     state.hardRim = true;
     // one shrine candle burns top-right as a lit anchor; the rest of the
@@ -48,8 +51,8 @@ export function stageShot(name, state, step) {
     state.house.candles[1].lit = true;
     state.house.candles[2].lit = false;
     state.house.candles[3].lit = false;
-    state.house.lanterns[0].lit = false;
-    state.house.lanterns[1].lit = false;
+    state.house.lanterns[0].lit = true;
+    state.house.lanterns[1].lit = true;
     p.aim = aimRimClipped(p, e, -1);
     // readout continuity across the four frames: talismans 1→1→3→3 and
     // sanity falling 63→60→36→4, one journey told in order
@@ -67,7 +70,7 @@ export function stageShot(name, state, step) {
     e.y = 260;
     state.camOverride = { x: 220, y: 0 };
     state.entityScaleMul = 2.3;
-    state.candleScale = 2.6;
+    state.candleScale = 3.4;
     state.sealGlow = true;
     state.house.candles[3].lit = false;
     state.house.lanterns[0].lit = false;
@@ -146,8 +149,10 @@ export function stageShot(name, state, step) {
     state.house.lanterns[0].lit = false;
     state.splitCover = true;
     state.hardRim = true;
-    state.entityScaleMul = 3.2;
-    state.camOverride = { x: 280, y: 270 };
+    state.entityScaleMul = 3.5;
+    // camera dropped 35px and the figure scaled up: the contrast pair fills
+    // the frame instead of leaving the top two-fifths empty black
+    state.camOverride = { x: 280, y: 305 };
     p.sanity = 63;
     p.oil = 71;
     p.talismans = 1;
@@ -247,6 +252,8 @@ export function stageShot(name, state, step) {
     state.house.candles[1].lit = true;
     state.house.candles[2].lit = false;
     state.house.candles[3].lit = false;
+    state.house.lanterns[0].lit = true;
+    state.house.lanterns[1].lit = true;
   }
   if (name === 'seal') {
     // pin the candle state after settling: two altar candles burning, one snuffed
