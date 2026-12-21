@@ -42,6 +42,22 @@ Procedural WebAudio (`audio.js`): a heartbeat that quickens with proximity and d
 drone, wood creaks, the banish sting, the sealing bell. No audio files, no network requests:
 Canvas 2D and ES modules only.
 
+## Screenshots: the four-frame evidence chain
+
+異常 → 威脅 → 反制 → 解決，one causal evidence per frame, staged deterministically in
+`game/src/shots.js` and captured at 1280×720:
+
+1. `1-cover.jpg` — 異常： a left-right contrast frame. Left: the effigy's face in close-up at
+   the cone's rim （光錐邊緣 — 紙人顯形）; right: the same corridor with no cone and nothing in
+   it （無光錐 — 空無一物）. The mechanic's causality is inside the contact sheet.
+2. `2-explore.jpg` — 威脅： the study, the effigy half seen at the cone's far rim while a
+   talisman glows on the floor — danger and goal in one frame.
+3. `3-seal.jpg` — 反制： the shrine altar, two candles burning and one snuffed, three talismans
+   held, the seal prompt up, the effigy at the rim.
+4. `4-escape.jpg` — 解決： dawn through the opened gate, the sealed ending.
+
+All four pass a 320px-wide thumbnail self-check: the pointed-hat figure stays readable.
+
 ## Files
 
 - `game/src/config.js` — tuning: cone, sanity, battery, entity speeds
