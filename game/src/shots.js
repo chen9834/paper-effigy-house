@@ -2,7 +2,7 @@
 // cone aimed, the effigy half seen at its edge — then settles a few real steps so the frame is
 // the game itself, never a mock-up. The cover is the climax: the thing at the beam's rim.
 import { CONE_HALF, EDGE_BAND, STEP, TILE } from './config.js';
-import { ENTITY_MANIFEST, ENTITY_SEALED } from './entity.js';
+import { ENTITY_MANIFEST, ENTITY_SEALED, ENTITY_VANISHING } from './entity.js';
 import { SCREEN_DEAD, SCREEN_ESCAPE, SCREEN_PLAY } from './render.js';
 import { updateObjective } from './game.js';
 
@@ -21,25 +21,29 @@ export function stageShot(name, state, step) {
   state.shake = 0;
 
   if (name === 'explore') {
-    // evidence chain frame 2: the threat made plain — the effigy half seen at the cone's far
-    // rim while the talisman glows on the study floor: danger and goal in one frame, with
-    // real distance between them so the eye must cross the dark to connect the two. The
-    // camera frames the study's lit band so the subject rides high, not lost in black.
-    p.x = 430;
-    p.y = 360;
-    e.x = 110;
-    e.y = 300;
-    state.camOverride = { x: 0, y: 0 };
+    // evidence chain frame 2: the threat made plain — the cone reaches right across
+    // the study, the talisman glows mid-frame, and the effigy stands half seen at
+    // the beam's far rim: danger and goal in one frame with real distance between
+    // them, the lit band carrying the eye instead of a wall of empty black.
+    p.x = 170;
+    p.y = 400;
+    e.x = 430;
+    e.y = 320;
+    state.camOverride = { x: 20, y: 50 };
+    state.entityScaleMul = 1.25;
     p.aim = aimAtEdge(p, e);
     p.sanity = 88;
     p.oil = 91;
     p.talismans = 0;
     state.time = 41;
   } else if (name === 'seal') {
+    // the shrine: the effigy looms at the cone's rim right beside the altar it is
+    // about to be sealed against — figure, candles and talismans in one glance
     p.x = 860;
-    p.y = 248;
-    e.x = 1060;
-    e.y = 300;
+    p.y = 300;
+    e.x = 1000;
+    e.y = 230;
+    state.camOverride = { x: 320, y: 0 };
     p.aim = aimAtEdge(p, e);
     p.sanity = 36;
     p.oil = 44;
@@ -109,6 +113,49 @@ export function stageShot(name, state, step) {
     e.alpha = 0.66;
     e.sway = 1.3;
     p.aim = aimAtEdge(p, e);
+  }
+  if (name === 'cover') {
+    // P0 evidence, honestly staged: swing the beam dead onto the effigy and run the
+    // REAL step function until the state machine itself banishes it and the fade
+    // completes inside the vanishing window (alpha 0, not yet teleported). The
+    // cover's right half renders exactly this captured post-banish state — scraps
+    // and a broken afterimage where the figure stood, under the core's own light.
+    // Nothing here is a label trick: the classification that fired the banish is
+    // recorded as proof.
+    const left = { x: e.x, y: e.y, aim: p.aim, sanity: p.sanity, oil: p.oil };
+    e.state = ENTITY_MANIFEST;
+    e.alpha = 0.66;
+    e.cooldown = 0;
+    const bearing = Math.atan2(e.y - p.y, e.x - p.x);
+    p.aim = bearing;
+    const banishInput = { up: false, down: false, left: false, right: false, slow: false, aimX: e.x, aimY: e.y, start: false, interact: false, restart: false };
+    let proof = null;
+    for (let i = 0; i < 60; i += 1) {
+      step(state, banishInput, STEP);
+      if (e.state === ENTITY_VANISHING && !proof) {
+        proof = { level: e.light.level, source: e.light.source, coneT: e.light.coneT };
+      }
+      if (e.state === ENTITY_VANISHING && e.alpha <= 0.001) break;
+    }
+    state.coverBanish = {
+      x: e.x,
+      y: e.y,
+      alpha: e.alpha,
+      vanishT: e.vanishT,
+      sway: e.sway,
+      aim: bearing,
+      proof,
+    };
+    // restore the left half's rim manifestation exactly as pinned
+    e.x = left.x;
+    e.y = left.y;
+    e.state = ENTITY_MANIFEST;
+    e.alpha = 0.66;
+    e.sway = 1.3;
+    e.vanishT = 0;
+    p.aim = left.aim;
+    p.sanity = left.sanity;
+    p.oil = left.oil;
   }
   if (name === 'death' || name === 'deathpanel') {
     // pin the caught instant: the figure back at its staged spot, fully stepped out of the

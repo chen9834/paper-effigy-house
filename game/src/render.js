@@ -2,7 +2,7 @@
 // to an offscreen canvas; each frame draws the living layer (items, candle flames, the effigy,
 // the player and their cast shadows, mirror reflections), then a darkness overlay punched open
 // by the raycast light polygons, then the HUD. Screens: title, death, escape.
-import { CONE_HALF, TILE, VIEW_H, VIEW_W } from './config.js';
+import { CONE_HALF, EDGE_BAND, TILE, VIEW_H, VIEW_W } from './config.js';
 import { ROOMS } from './house.js';
 import { conePolygon, pointLightsOf, pointPolygon } from './lighting.js';
 import { coneOf } from './player.js';
@@ -281,8 +281,8 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.fill();
   ctx.restore();
   // the tall pointed paper hat with its gold band and red tip
-  ctx.fillStyle = '#1f2a3a';
-  ctx.strokeStyle = 'rgba(242,234,216,0.8)';
+  ctx.fillStyle = opts.hat ?? '#1f2a3a';
+  ctx.strokeStyle = opts.hatStroke ?? 'rgba(242,234,216,0.8)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(-8.8, -25);
@@ -535,15 +535,16 @@ function drawItem(ctx, item, time) {
   ctx.translate(item.x, item.y);
   if (item.kind === 'talisman') {
     // a pulsing gold halo so the goal reads at thumbnail size, even across the room
-    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 * pulse);
-    halo.addColorStop(0, 'rgba(255,205,70,0.5)');
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 42 * pulse);
+    halo.addColorStop(0, 'rgba(255,205,70,0.68)');
+    halo.addColorStop(0.55, 'rgba(255,205,70,0.28)');
     halo.addColorStop(1, 'rgba(255,205,70,0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, 30 * pulse, 0, Math.PI * 2);
+    ctx.arc(0, 0, 42 * pulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowColor = 'rgba(255,200,60,0.95)';
-    ctx.shadowBlur = 22 * pulse;
+    ctx.shadowBlur = 30 * pulse;
     ctx.fillStyle = '#f0cd45';
     ctx.fillRect(-7, -13, 14, 26);
     ctx.shadowBlur = 0;
@@ -914,16 +915,21 @@ function drawHud(ctx, state) {
     // must land on the figure, not the readouts
     ctx.save();
     ctx.globalAlpha = 0.9;
-    bar(ctx, 18, 16, 150, p.sanity / 100, '#e02020', `理智 SANITY ${Math.ceil(p.sanity)}`);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = 'rgba(224,32,32,0.9)';
+    ctx.shadowBlur = 12;
+    bar(ctx, 18, 16, 210, p.sanity / 100, '#ff2a2a', `理智 SANITY ${Math.ceil(p.sanity)}`);
     ctx.restore();
     ctx.save();
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.2;
     bar(ctx, 18, 52, 150, p.oil / 100, '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
     bar(ctx, 18, 88, 150, state.wind.level, '#7ab8d8', '陰風 YIN-WIND');
     ctx.restore();
-    const pulse = 0.34 + (45 - p.sanity) / 160;
-    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.2, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.78);
-    g.addColorStop(0, 'rgba(90,0,0,0.1)');
+    // red dread at the frame's edges only: the centre — the face — stays clear
+    const pulse = 0.3 + (45 - p.sanity) / 220;
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.34, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.8);
+    g.addColorStop(0, 'rgba(90,0,0,0)');
     g.addColorStop(1, `rgba(110,4,4,${pulse})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1054,9 +1060,11 @@ function drawHud(ctx, state) {
     ctx.fillStyle = '#ffe9b0';
     ctx.fillText(state.prompt, VIEW_W / 2, VIEW_H - 42);
   }
-  // low-sanity dread vignette
+  // low-sanity dread vignette (kept off the face in the death frame: the red must
+  // frame the figure, never cover it)
   if (p.sanity < 45) {
-    const pulse = 0.16 + 0.1 * Math.sin(state.time * 4) + (45 - p.sanity) / 300;
+    let pulse = 0.16 + 0.1 * Math.sin(state.time * 4) + (45 - p.sanity) / 300;
+    if (state.deathFrame) pulse *= 0.5;
     const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.32, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
     g.addColorStop(0, 'rgba(80,0,0,0)');
     g.addColorStop(1, `rgba(90,4,4,${pulse})`);
@@ -1113,22 +1121,47 @@ export function render(ctx, state) {
     const alpha = state.entity.alpha;
     const eState = state.entity.state;
     const aim = p.aim;
-    // right half: the same corridor, the same effigy — but the beam's core strikes it
-    // dead-on and the paper tears apart. Left rim-manifest, right core-banish: the
-    // whole three-link causality (edge shows, core destroys) in one frame.
-    state.entity.state = ENTITY_VANISHING;
-    state.entity.alpha = 0.52;
-    p.aim = Math.atan2(state.entity.y - p.y, state.entity.x - p.x);
+    const ex = state.entity.x;
+    const ey = state.entity.y;
+    const eVanishT = state.entity.vanishT;
+    const eSway = state.entity.sway;
+    // right half: the same corridor, the same effigy at the same spot — but the beam's
+    // core struck it dead-on and the real state machine banished it. The staged banish
+    // (shots.js) ran genuine steps until the fade completed inside the vanishing
+    // window; what renders here is that captured post-banish state: no figure, only
+    // torn scraps and a faint broken afterimage under the core's warm wash.
+    const banish = state.coverBanish;
+    if (banish) {
+      state.entity.x = banish.x;
+      state.entity.y = banish.y;
+      state.entity.state = ENTITY_VANISHING;
+      state.entity.alpha = banish.alpha;
+      state.entity.vanishT = banish.vanishT;
+      state.entity.sway = banish.sway;
+      p.aim = banish.aim;
+    } else {
+      state.entity.state = ENTITY_VANISHING;
+      state.entity.alpha = 0;
+      state.entity.vanishT = 0.06;
+      p.aim = Math.atan2(state.entity.y - p.y, state.entity.x - p.x);
+    }
     ctx.save();
     ctx.beginPath();
     ctx.rect(VIEW_W / 2, 0, VIEW_W / 2, VIEW_H);
     ctx.clip();
-    // the same corridor again, shifted half a frame: identical table and lanterns
+    // the same corridor again, shifted half a frame: identical table and lanterns,
+    // identical darkness — only the beam's aim and the effigy's fate differ
+    state.coverDark = true;
     drawScene(ctx, state, { x: cam.x - VIEW_W / 2, y: cam.y });
+    state.coverDark = false;
     ctx.restore();
     p.oil = oil;
     state.entity.alpha = alpha;
     state.entity.state = eState;
+    state.entity.x = ex;
+    state.entity.y = ey;
+    state.entity.vanishT = eVanishT;
+    state.entity.sway = eSway;
     p.aim = aim;
     ctx.fillStyle = '#c9a227';
     ctx.fillRect(VIEW_W / 2 - 1, 0, 2, VIEW_H);
@@ -1156,11 +1189,9 @@ function drawScene(ctx, state, cam) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   const lights = pointLightsOf(state.house);
-  for (const item of state.house.items) if (!item.taken) drawItem(ctx, item, state.time);
-  for (const mirror of state.house.mirrors) drawMirror(ctx, mirror, state);
-  for (const c of state.house.candles) drawCandle(ctx, c, state.time, state.wind.level);
-  for (const l of state.house.lanterns) drawLantern(ctx, l, state.time);
   const e = state.entity;
+  // floor shadows first, so items, the effigy and the player always draw over them:
+  // nothing the shadow does can cover a talisman, the HUD or the figure itself
   if (RULES.shadowMode) {
     // the shadow has left the player's feet: a red crack where it tore away, no cast shadow
     // of their own, and the clawed figure stretched toward wherever it now stands
@@ -1171,6 +1202,74 @@ function drawScene(ctx, state, cam) {
     }
   } else {
     drawCastShadow(ctx, p.x, p.y, lights, e.state === ENTITY_MANIFEST ? e : null);
+    // shadow rebellion, light touch: while the effigy stands half seen, the player's own
+    // shadow stretches independently toward it — longer and darker the closer it is, its
+    // tip pointing at the danger, a faint red crack at the feet when it is very near.
+    // Pure floor dressing: no new enemy, no gameplay change.
+    if (e.state === ENTITY_MANIFEST) {
+      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dist < 430) {
+        const near = 1 - dist / 430;
+        const ang = Math.atan2(e.y - p.y, e.x - p.x);
+        const len = 70 + near * 120;
+        ctx.save();
+        ctx.translate(p.x, p.y + 10);
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(2,2,8,${0.22 + near * 0.3})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.quadraticCurveTo(len * 0.55, -9 - near * 4, len, -2);
+        ctx.quadraticCurveTo(len + 8, 0, len, 2);
+        ctx.quadraticCurveTo(len * 0.55, 9 + near * 4, 0, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        if (dist < 270) {
+          ctx.save();
+          ctx.globalAlpha = 0.35 + near * 0.45;
+          drawShadowCrack(ctx, p.x, p.y + 12, state.time);
+          ctx.restore();
+        }
+      }
+    }
+  }
+  for (const item of state.house.items) if (!item.taken) drawItem(ctx, item, state.time);
+  for (const mirror of state.house.mirrors) drawMirror(ctx, mirror, state);
+  for (const c of state.house.candles) drawCandle(ctx, c, state.time, state.wind.level);
+  for (const l of state.house.lanterns) drawLantern(ctx, l, state.time);
+  if (!RULES.shadowMode && e.state === ENTITY_VANISHING) {
+    // banish residue: what the beam's core leaves behind — torn paper scraps and a faint,
+    // broken afterimage, never a whole figure. Drawn even at alpha 0, because the state
+    // machine's vanishing window outlasts the fade: the core struck, the paper tore, and
+    // for a breath only scraps hang where it stood.
+    const eScale = 1.22 * (state.entityScaleMul ?? 1);
+    const progress = Math.max(0, Math.min(1, 1 - e.vanishT / 0.34));
+    // faint afterimage: two sheared paper bands with wide gaps between them — a memory
+    // of the silhouette, not the silhouette
+    for (const [y0, y1, ph] of [[-34, -20, 0], [6, 18, 2.2]]) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(e.x - 34 * eScale, e.y + y0 * eScale, 68 * eScale, (y1 - y0) * eScale);
+      ctx.clip();
+      ctx.translate(Math.sin(state.time * 26 + ph) * 6 * eScale, 0);
+      drawEffigy(ctx, e.x, e.y, eScale, 0.1, e.sway, '#7a1f1f', {});
+      ctx.restore();
+    }
+    // torn scraps: some still falling through the beam, some already on the floor
+    ctx.save();
+    for (let i = 0; i < 12; i += 1) {
+      const fall = (state.time * 26 + i * 17) % 64;
+      const fx = e.x + Math.sin(i * 2.4 + state.time * 3) * 18 * eScale + (i - 5.5) * 4 * eScale;
+      const fy = e.y - 30 * eScale + fall * eScale;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(i * 1.1 + state.time * 2);
+      ctx.globalAlpha = Math.max(0.28, 0.95 - fall / 70) * (1 - progress * 0.3);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(210,40,40,0.85)' : 'rgba(248,240,220,0.95)';
+      ctx.fillRect(-3.8 * eScale, -5.5 * eScale, 7.6 * eScale, 11 * eScale);
+      ctx.restore();
+    }
+    ctx.restore();
   }
   if (!RULES.shadowMode && e.alpha > 0.02) {
     drawCastShadow(ctx, e.x, e.y, lights);
@@ -1180,7 +1279,11 @@ function drawScene(ctx, state, cam) {
     ctx.translate(e.x, e.y);
     ctx.scale(1, stretch);
     ctx.translate(-e.x, -e.y);
-    const eOpts = state.coverBoost ? { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9 } : {};
+    const eOpts = state.coverBoost
+      ? { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9 }
+      : state.deathFrame
+        ? { face: '#fff6e0', cheek: 'rgba(226,26,26,0.95)', cheekR: 2.7, hat: '#3a5478', hatStroke: 'rgba(242,234,216,1)' }
+        : {};
     drawEffigy(ctx, e.x, e.y, eScale, e.alpha, e.sway, '#7a1f1f', eOpts);
     if (e.state === ENTITY_MANIFEST || e.state === ENTITY_VANISHING) {
       // paper-tear glitch: slices of the figure sheared sideways, as if the paper rips;
@@ -1193,21 +1296,6 @@ function drawScene(ctx, state, cam) {
         ctx.clip();
         ctx.translate(Math.sin(state.time * 26 + ph) * tear, 0);
         drawEffigy(ctx, e.x, e.y, eScale, e.alpha * 0.85, e.sway, '#7a1f1f', eOpts);
-        ctx.restore();
-      }
-      if (e.state === ENTITY_VANISHING) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(242,234,216,0.8)';
-        for (let i = 0; i < 7; i += 1) {
-          const fx = e.x + Math.sin(i * 2.4 + state.time * 3) * 16 + i * 3 - 9;
-          const fy = e.y - 26 + ((state.time * 22 + i * 13) % 52);
-          ctx.save();
-          ctx.translate(fx, fy);
-          ctx.rotate(i * 1.1 + state.time * 2);
-          ctx.globalAlpha = 0.75 - (fy - (e.y - 26)) / 70;
-          ctx.fillRect(-3, -4.5, 6, 9);
-          ctx.restore();
-        }
         ctx.restore();
       }
     }
@@ -1242,6 +1330,26 @@ function drawScene(ctx, state, cam) {
   drawPlayer(ctx, p);
   ctx.restore();
   drawDarkness(ctx, state, cam);
+  if (state.deathFrame) {
+    // the beam's rim as a hard bright edge: it must visibly slice across the robe —
+    // one side warm-lit, the other fallen dark — not fade politely over the figure
+    const cone = coneOf(p, { wind: state.wind.level, time: state.time });
+    let delta = Math.atan2(e.y - p.y, e.x - p.x) - cone.angle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    const rim = cone.angle + Math.sign(delta || 1) * (CONE_HALF - EDGE_BAND);
+    ctx.save();
+    ctx.translate(-cam.x, -cam.y);
+    ctx.strokeStyle = 'rgba(255,214,140,0.6)';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = 'rgba(255,190,100,0.8)';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + Math.cos(rim) * cone.range, p.y + Math.sin(rim) * cone.range);
+    ctx.stroke();
+    ctx.restore();
+  }
   drawDust(ctx, state, cam);
   drawVignette(ctx);
   ctx.restore();

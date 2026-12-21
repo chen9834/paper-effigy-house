@@ -47,16 +47,27 @@ Canvas 2D and ES modules only.
 異常 → 威脅 → 反制 → 解決，one causal evidence per frame, staged deterministically in
 `game/src/shots.js` and captured at 1280×720:
 
-1. `1-cover.jpg` — 異常： a left-right contrast frame. Left: the effigy's face in close-up at
-   the cone's rim （光錐邊緣 — 紙人顯形）; right: the same corridor with no cone and nothing in
-   it （無光錐 — 空無一物）. The mechanic's causality is inside the contact sheet.
-2. `2-explore.jpg` — 威脅： the study, the effigy half seen at the cone's far rim while a
-   talisman glows on the floor — danger and goal in one frame.
-3. `3-seal.jpg` — 反制： the shrine altar, two candles burning and one snuffed, three talismans
-   held, the seal prompt up, the effigy at the rim.
+1. `1-cover.jpg` — 異常： a left-right contrast frame of the same corridor, same table,
+   same lanterns, same effigy at the same spot. Left: the effigy's face in close-up at
+   the cone's rim （光錐邊緣 — 紙人顯形， EDGE manifestation, alpha 0.66). Right: the
+   beam's core struck it dead-on and the real state machine banished it — the figure is
+   gone, only torn paper scraps and a faint broken afterimage hang where it stood under
+   the core's warm wash （光心直射 — 紙人消散）. The staging runs genuine steps until
+   the fade completes inside the vanishing window and renders that captured post-banish
+   state; the banish fired at light classification CORE/cone, coneT≈0.016. The whole
+   three-link causality — edge shows, core destroys — is inside the contact sheet, and
+   the label matches the rendered state exactly.
+2. `2-explore.jpg` — 威脅： the study, the cone reaching right across the room, a
+   talisman glowing mid-frame, the effigy half seen at the beam's far rim — danger and
+   goal in one frame with real distance between them. While it stands manifest, the
+   player's own shadow stretches toward it along the floor.
+3. `3-seal.jpg` — 反制： the shrine altar, two candles burning and one snuffed (smoke
+   wisp rising), three talismans held, the icon seal prompt up, the effigy looming at
+   the cone's rim beside the altar it is about to be sealed against.
 4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and fills
-   the frame, the cone's edge slicing across it, sanity at 4 (red readout), oil at 9,
-   yin-wind at full. The horror peak the first three frames build toward.
+   the frame, the cone's rim a hard bright edge slicing across its robe, sanity at 4
+   (red readout), oil at 9, yin-wind at full. The horror peak the first three frames
+   build toward.
 
 All four were checked by the author at 320px wide: the pointed-hat figure stays readable
 (author self-check, not a blind test).
