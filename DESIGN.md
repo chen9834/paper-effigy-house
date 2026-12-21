@@ -57,17 +57,18 @@ Canvas 2D and ES modules only.
    state; the banish fired at light classification CORE/cone, coneT≈0.016. The whole
    three-link causality — edge shows, core destroys — is inside the contact sheet, and
    the label matches the rendered state exactly.
-2. `2-explore.jpg` — 威脅： the study, the cone reaching right across the room, a
-   talisman glowing mid-frame, the effigy half seen at the beam's far rim — danger and
-   goal in one frame with real distance between them. While it stands manifest, the
-   player's own shadow stretches toward it along the floor.
-3. `3-seal.jpg` — 反制： the shrine altar, two candles burning and one snuffed (smoke
-   wisp rising), three talismans held, the icon seal prompt up, the effigy looming at
-   the cone's rim beside the altar it is about to be sealed against.
-4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and fills
-   the frame, the cone's rim a hard bright edge slicing across its robe, sanity at 4
-   (red readout), oil at 9, yin-wind at full. The horror peak the first three frames
-   build toward.
+2. `2-explore.jpg` — 威脅： the study pulled in close, a talisman glowing between the
+   player and the effigy standing large at the beam's rim near the frame's centre —
+   danger and goal in one tight field. While it stands manifest, the player's own
+   shadow stretches toward it along the floor, a red crack at their feet.
+3. `3-seal.jpg` — 反制： the shrine altar in one compact field, two candles burning
+   and one snuffed (smoke rising), three talismans held, the icon seal prompt up,
+   gold light gathering over the altar, the effigy looming at the cone's rim right
+   beside the candle row it is about to be sealed against.
+4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and
+   fills the frame, its paper face cracked, mouth torn, sockets hollowed, the cone's
+   rim a hard bright edge slicing across face and robe, sanity at 4 (red readout),
+   oil at 9, yin-wind at full. The horror peak the first three frames build toward.
 
 All four were checked by the author at 320px wide: the pointed-hat figure stays readable
 (author self-check, not a blind test).

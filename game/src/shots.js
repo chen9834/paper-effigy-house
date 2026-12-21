@@ -8,10 +8,10 @@ import { updateObjective } from './game.js';
 
 const at = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
 
-/** Aim the cone so the effigy stands in the penumbra band: aim = bearing − (half − band/2). */
-function aimAtEdge(player, entity) {
+/** Aim the cone so the effigy stands in the penumbra band: aim = bearing − (half − band*factor). */
+function aimAtEdge(player, entity, factor = 0.55) {
   const bearing = Math.atan2(entity.y - player.y, entity.x - player.x);
-  return bearing - (CONE_HALF - EDGE_BAND * 0.55);
+  return bearing - (CONE_HALF - EDGE_BAND * factor);
 }
 
 export function stageShot(name, state, step) {
@@ -21,29 +21,43 @@ export function stageShot(name, state, step) {
   state.shake = 0;
 
   if (name === 'explore') {
-    // evidence chain frame 2: the threat made plain — the cone reaches right across
-    // the study, the talisman glows mid-frame, and the effigy stands half seen at
-    // the beam's far rim: danger and goal in one frame with real distance between
-    // them, the lit band carrying the eye instead of a wall of empty black.
-    p.x = 170;
-    p.y = 400;
-    e.x = 430;
-    e.y = 320;
-    state.camOverride = { x: 20, y: 50 };
-    state.entityScaleMul = 1.25;
+    // evidence chain frame 2, pulled in close: the player low in the study, the
+    // talisman glowing between them, and the effigy large at the beam's rim near
+    // the frame's centre — danger and goal share one tight field, the player's
+    // own shadow stretching toward the figure, no disconnected altar below.
+    p.x = 230;
+    p.y = 425;
+    e.x = 480;
+    e.y = 265;
+    state.camOverride = { x: 0, y: 0 };
+    state.entityScaleMul = 1.9;
+    state.paperGrain = true;
+    // the hall below is dark tonight — candle and lanterns out — so the frame's
+    // lower half stays the study's own dark floor, not a second lit scene
+    state.house.candles[3].lit = false;
+    state.house.lanterns[0].lit = false;
+    state.house.lanterns[1].lit = false;
     p.aim = aimAtEdge(p, e);
     p.sanity = 88;
     p.oil = 91;
     p.talismans = 0;
     state.time = 41;
   } else if (name === 'seal') {
-    // the shrine: the effigy looms at the cone's rim right beside the altar it is
-    // about to be sealed against — figure, candles and talismans in one glance
-    p.x = 860;
-    p.y = 300;
-    e.x = 1000;
-    e.y = 230;
-    state.camOverride = { x: 320, y: 0 };
+    // the shrine in one compact field: the effigy looms at the cone's rim right
+    // beside the altar candle row it is about to be sealed against — figure,
+    // candles and talismans in one glance, the seal's gold already gathering
+    p.x = 840;
+    p.y = 390;
+    e.x = 965;
+    e.y = 265;
+    state.camOverride = { x: 260, y: 0 };
+    state.entityScaleMul = 1.9;
+    state.candleScale = 1.7;
+    state.sealGlow = true;
+    state.paperGrain = true;
+    state.house.candles[3].lit = false;
+    state.house.lanterns[0].lit = false;
+    state.house.lanterns[1].lit = false;
     p.aim = aimAtEdge(p, e);
     p.sanity = 36;
     p.oil = 44;
@@ -57,15 +71,17 @@ export function stageShot(name, state, step) {
     // readout, the figure filling the frame); 'deathpanel' is the same moment under the
     // death screen. Both are real rendered states, settled like every other frame.
     // the caught instant at arm's length: face and upper body fill ~60% of the frame
-    // height, hat tip at the top edge, chin near the midline — not a figure on display
-    // but a face already too close. The cone rim slices across its chest.
-    p.x = 800;
-    p.y = 820;
-    e.x = 672;
+    // height, hat tip near the top edge, chin near the midline — not a figure on
+    // display but a face already too close. Staged west of the hall table so no
+    // table edge crosses the face; the aim is taken on the face itself so the
+    // cone rim slices face and robe together.
+    p.x = 790;
+    p.y = 845;
+    e.x = 660;
     e.y = 700;
-    p.aim = aimAtEdge(p, e);
-    state.entityScaleMul = 6.8;
-    state.camOverride = { x: 32, y: 316 };
+    p.aim = aimAtEdge(p, { x: e.x, y: e.y - 120 }, 0.95);
+    state.entityScaleMul = 5.6;
+    state.camOverride = { x: 160, y: 300 };
     state.deathFrame = true;
     p.sanity = 4;
     p.oil = 9;
@@ -112,7 +128,10 @@ export function stageShot(name, state, step) {
     e.state = ENTITY_MANIFEST;
     e.alpha = 0.66;
     e.sway = 1.3;
-    p.aim = aimAtEdge(p, e);
+    // the cover's rim cut runs harder: the figure straddles the cone boundary so
+    // the darkness slices it, not merely dims it; explore sits deeper in the band
+    // so the whole figure reads at thumbnail size
+    p.aim = aimAtEdge(p, e, name === 'cover' ? 0.18 : name === 'explore' ? 0.85 : 0.55);
   }
   if (name === 'cover') {
     // P0 evidence, honestly staged: swing the beam dead onto the effigy and run the
@@ -160,12 +179,12 @@ export function stageShot(name, state, step) {
   if (name === 'death' || name === 'deathpanel') {
     // pin the caught instant: the figure back at its staged spot, fully stepped out of the
     // rim (alpha 0.95, as the game's own caught state sets it), sanity pinned at 4
-    e.x = 672;
+    e.x = 660;
     e.y = 700;
     e.state = ENTITY_MANIFEST;
     e.alpha = 0.95;
     e.sway = 1.3;
-    p.aim = aimAtEdge(p, e);
+    p.aim = aimAtEdge(p, { x: e.x, y: e.y - 120 }, 0.95);
     p.sanity = 4;
     p.oil = 9;
     if (name === 'deathpanel') {
@@ -178,12 +197,14 @@ export function stageShot(name, state, step) {
   if (name === 'explore') {
     // a rising yin-wind pulls the cone in: less empty triangle, more pressure
     state.wind.level = 0.5;
+    state.house.candles[3].lit = false;
   }
   if (name === 'seal') {
     // pin the candle state after settling: two altar candles burning, one snuffed
     state.house.candles[0].lit = false;
     state.house.candles[1].lit = true;
     state.house.candles[2].lit = true;
+    state.house.candles[3].lit = false;
     // the seal prompt renders as icons (talismans + candle states), not text
     state.sealIcons = true;
   }
