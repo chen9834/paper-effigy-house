@@ -778,15 +778,17 @@ function drawDarkness(ctx, state, cam) {
   d.globalCompositeOperation = 'destination-out';
   const p = state.player;
   const cone = coneOf(p, { wind: state.wind.level, time: state.time });
-  const conePts = conePolygon(cone.x, cone.y, cone.angle, CONE_HALF, cone.range, state.segs);
-  const grad = d.createRadialGradient(cone.x - cam.x, cone.y - cam.y, 10, cone.x - cam.x, cone.y - cam.y, cone.range);
-  grad.addColorStop(0, 'rgba(0,0,0,1)');
-  grad.addColorStop(0.55, 'rgba(0,0,0,0.96)');
-  grad.addColorStop(0.85, 'rgba(0,0,0,0.84)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.62)');
-  polyPath(d, conePts, cam);
-  d.fillStyle = grad;
-  d.fill();
+  const conePts = state.suppressCone ? [] : conePolygon(cone.x, cone.y, cone.angle, CONE_HALF, cone.range, state.segs);
+  if (!state.suppressCone) {
+    const grad = d.createRadialGradient(cone.x - cam.x, cone.y - cam.y, 10, cone.x - cam.x, cone.y - cam.y, cone.range);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0.95)');
+    grad.addColorStop(0.85, 'rgba(0,0,0,0.7)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+    polyPath(d, conePts, cam);
+    d.fillStyle = grad;
+    d.fill();
+  }
   const lights = pointLightsOf(state.house);
   for (const light of lights) {
     if (!light.lit) continue;
@@ -802,15 +804,23 @@ function drawDarkness(ctx, state, cam) {
   }
   d.globalCompositeOperation = 'source-over';
   ctx.drawImage(darkLayer, 0, 0);
-  // warm wash inside the beam and lantern glow: candle-orange, breathing with the flicker
+  // warm wash inside the beam and lantern glow: candle-orange, breathing with the flicker;
+  // a brighter inner cone gives the beam a spine the eye reads at thumbnail size
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  polyPath(ctx, conePts, cam);
-  ctx.fillStyle = 'rgba(255,150,50,0.16)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,190,100,0.18)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  if (!state.suppressCone) {
+    polyPath(ctx, conePts, cam);
+    ctx.fillStyle = 'rgba(255,150,50,0.24)';
+    ctx.fill();
+    const corePts = conePolygon(cone.x, cone.y, cone.angle, CONE_HALF * 0.55, cone.range, state.segs);
+    polyPath(ctx, corePts, cam);
+    ctx.fillStyle = 'rgba(255,196,96,0.22)';
+    ctx.fill();
+    polyPath(ctx, conePts, cam);
+    ctx.strokeStyle = 'rgba(255,190,100,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   for (const light of lights) {
     if (!light.lit) continue;
     const range = light.kind === 'lantern' ? 210 : 168;
@@ -828,6 +838,7 @@ function drawDarkness(ctx, state, cam) {
 
 /** Dust motes drifting in the beam — the screenshot's texture of real light. */
 function drawDust(ctx, state, cam) {
+  if (state.suppressCone) return;
   const p = state.player;
   const cone = coneOf(p, { wind: state.wind.level, time: state.time });
   ctx.save();
@@ -971,10 +982,50 @@ function panel(ctx, title, titleColor, lines, footer) {
 export function render(ctx, state) {
   if (!staticLayer) buildStatic(state.house);
   const p = state.player;
-  const cam = {
+  const cam = state.camOverride ?? {
     x: Math.max(0, Math.min(state.house.width - VIEW_W, p.x - VIEW_W / 2)),
     y: Math.max(0, Math.min(state.house.height - VIEW_H, p.y - VIEW_H / 2)),
   };
+  if (state.splitCover) {
+    // the cover's left-right contrast frame: the same house twice — with the lantern cone the
+    // effigy stands half seen at its rim; without it, the corridor is empty. Causality in one frame.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, VIEW_W / 2, VIEW_H);
+    ctx.clip();
+    drawScene(ctx, state, cam);
+    ctx.restore();
+    const oil = p.oil;
+    const alpha = state.entity.alpha;
+    p.oil = 0;
+    state.entity.alpha = 0;
+    state.suppressCone = true;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(VIEW_W / 2, 0, VIEW_W / 2, VIEW_H);
+    ctx.clip();
+    // the same corridor again, shifted half a frame: identical table and lanterns, no effigy
+    drawScene(ctx, state, { x: cam.x - VIEW_W / 2, y: cam.y });
+    ctx.restore();
+    p.oil = oil;
+    state.entity.alpha = alpha;
+    state.suppressCone = false;
+    ctx.fillStyle = '#c9a227';
+    ctx.fillRect(VIEW_W / 2 - 1, 0, 2, VIEW_H);
+    ctx.font = `16px ${SANS}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8c33a';
+    ctx.fillText('光錐邊緣 — 紙人顯形', VIEW_W / 4, 150);
+    ctx.fillText('無光錐 — 空無一物', (VIEW_W * 3) / 4, 150);
+  } else {
+    drawScene(ctx, state, cam);
+  }
+  drawScreens(ctx, state, cam);
+}
+
+/** Draw the world and its darkness for one camera, without HUD or screens. */
+function drawScene(ctx, state, cam) {
+  const p = state.player;
   ctx.save();
   if (state.shake > 0) {
     ctx.translate((Math.random() - 0.5) * state.shake * 14, (Math.random() - 0.5) * state.shake * 14);
@@ -1004,11 +1055,12 @@ export function render(ctx, state) {
   if (!RULES.shadowMode && e.alpha > 0.02) {
     drawCastShadow(ctx, e.x, e.y, lights);
     const stretch = e.state === ENTITY_VANISHING ? 1.35 : 1;
+    const eScale = 1.22 * (state.entityScaleMul ?? 1);
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.scale(1, stretch);
     ctx.translate(-e.x, -e.y);
-    drawEffigy(ctx, e.x, e.y, 1.22, e.alpha, e.sway, '#7a1f1f');
+    drawEffigy(ctx, e.x, e.y, eScale, e.alpha, e.sway, '#7a1f1f');
     if (e.state === ENTITY_MANIFEST) {
       // paper-tear glitch: two slices of the figure sheared sideways, as if the paper rips
       for (const [y0, y1, ph] of [[-30, -8, 0], [2, 22, 2.2]]) {
@@ -1017,7 +1069,7 @@ export function render(ctx, state) {
         ctx.rect(e.x - 30, e.y + y0, 60, y1 - y0);
         ctx.clip();
         ctx.translate(Math.sin(state.time * 26 + ph) * 2.4, 0);
-        drawEffigy(ctx, e.x, e.y, 1.22, e.alpha * 0.85, e.sway, '#7a1f1f');
+        drawEffigy(ctx, e.x, e.y, eScale, e.alpha * 0.85, e.sway, '#7a1f1f');
         ctx.restore();
       }
     }
@@ -1055,7 +1107,10 @@ export function render(ctx, state) {
   drawDust(ctx, state, cam);
   drawVignette(ctx);
   ctx.restore();
+}
 
+function drawScreens(ctx, state, cam) {
+  const p = state.player;
   if (state.screen === SCREEN_PLAY) {
     drawHud(ctx, state);
   } else if (state.screen === SCREEN_TITLE) {
@@ -1074,9 +1129,9 @@ export function render(ctx, state) {
     // dawn spilling through the opened gate behind the panel
     const gx = state.house.gate.x + state.house.gate.w / 2 - cam.x;
     const gy = state.house.gate.y - cam.y;
-    const dawn = ctx.createRadialGradient(gx, gy, 10, gx, gy, 460);
-    dawn.addColorStop(0, 'rgba(255,214,150,0.5)');
-    dawn.addColorStop(0.5, 'rgba(240,170,90,0.22)');
+    const dawn = ctx.createRadialGradient(gx, gy, 10, gx, gy, 560);
+    dawn.addColorStop(0, 'rgba(255,214,150,0.75)');
+    dawn.addColorStop(0.5, 'rgba(240,170,90,0.35)');
     dawn.addColorStop(1, 'rgba(240,170,90,0)');
     ctx.fillStyle = dawn;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);

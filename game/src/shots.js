@@ -60,13 +60,16 @@ export function stageShot(name, state, step) {
     state.screen = SCREEN_ESCAPE;
     return;
   } else {
-    // cover: extreme close-up — the effigy's face and hand at the beam's rim, 180px away,
-    // the cone crossing the hall diagonally past the long table
-    p.x = 700;
-    p.y = 760;
-    e.x = 600;
-    e.y = 610;
+    // cover: the left-right contrast frame — left, the effigy's face at the cone's rim in
+    // close-up; right, the same house with no cone and an empty corridor
+    p.x = 760;
+    p.y = 800;
+    e.x = 702;
+    e.y = 695;
     p.aim = aimAtEdge(p, e);
+    state.splitCover = true;
+    state.entityScaleMul = 1.7;
+    state.camOverride = { x: 440, y: 440 };
     p.sanity = 63;
     p.oil = 71;
     p.talismans = 1;
