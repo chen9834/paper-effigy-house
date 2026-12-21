@@ -20,9 +20,9 @@ function aimAtEdge(player, entity, factor = 0.55) {
  * visibly clips its outer half — rim-manifestation demonstrated, not captioned.
  * side +1 aims past the bearing, −1 short of it.
  */
-function aimRimClipped(player, entity, side = 1) {
+function aimRimClipped(player, entity, side = 1, off = CONE_HALF - EDGE_BAND * 0.1) {
   const bearing = Math.atan2(entity.y - player.y, entity.x - player.x);
-  return bearing + side * (CONE_HALF - EDGE_BAND * 0.1);
+  return bearing + side * off;
 }
 
 export function stageShot(name, state, step) {
@@ -39,13 +39,13 @@ export function stageShot(name, state, step) {
     p.y = 425;
     e.x = 480;
     e.y = 230;
-    state.camOverride = { x: 0, y: 10 };
+    state.camOverride = { x: 0, y: -20 };
     state.entityScaleMul = 2.6;
     state.hardRim = true;
-    // the shrine and hall are dark tonight — only the study desk candle burns —
-    // so no stray lit shelf competes with the triangle in frame
+    // one shrine candle burns top-right as a lit anchor; the rest of the
+    // house is dark tonight so no stray lit shelf competes with the triangle
     state.house.candles[0].lit = false;
-    state.house.candles[1].lit = false;
+    state.house.candles[1].lit = true;
     state.house.candles[2].lit = false;
     state.house.candles[3].lit = false;
     state.house.lanterns[0].lit = false;
@@ -133,19 +133,25 @@ export function stageShot(name, state, step) {
     // cover: the left-right contrast frame — left, the effigy rim-clipped by the
     // beam's edge; right, the same spot after the core struck it. Framed tight
     // on the altar table so the contrast pair fills the frame, not the floor.
-    p.x = 800;
+    p.x = 700;
     p.y = 840;
-    e.x = 675;
-    e.y = 615;
-    p.aim = aimRimClipped(p, e, 1);
+    e.x = 600;
+    e.y = 600;
+    // rim through the face itself: aim so the cone's near rim bearing equals
+    // the face's bearing — hat lit above the slice, robe sunk below it, so
+    // the thumbnail reads "half-seen at the edge", not a whole dim figure.
+    // Staged west of the hall table so its shadow never crosses the face,
+    // and the near lantern is out: the cone rim alone decides the slice.
+    p.aim = Math.atan2(e.y - 58 - p.y, e.x - p.x) + CONE_HALF - 0.05;
+    state.house.lanterns[0].lit = false;
     state.splitCover = true;
     state.hardRim = true;
     state.entityScaleMul = 3.2;
-    state.camOverride = { x: 355, y: 285 };
+    state.camOverride = { x: 280, y: 270 };
     p.sanity = 63;
     p.oil = 71;
     p.talismans = 1;
-    state.wind.level = 0.42;
+    state.wind.level = 0.25;
     state.time = 96;
   }
 
@@ -155,7 +161,7 @@ export function stageShot(name, state, step) {
   if (name === 'cover' || name === 'seal' || name === 'explore') {
     // pin the staged spot itself: the settle steps drift the figure toward the
     // player, and the cover's two halves must show it at one identical position
-    const staged = { cover: [675, 615], seal: [660, 260], explore: [480, 230] }[name];
+    const staged = { cover: [600, 600], seal: [660, 260], explore: [480, 230] }[name];
     e.x = staged[0];
     e.y = staged[1];
     e.state = ENTITY_MANIFEST;
@@ -165,7 +171,8 @@ export function stageShot(name, state, step) {
     // slices it, not merely dims it; seal: the beam holds altar and figure in
     // one field, the figure inside the edge band beside the altar
     if (name === 'seal') p.aim = -2.58;
-    else p.aim = aimRimClipped(p, e, name === 'explore' ? -1 : 1);
+    else if (name === 'cover') p.aim = Math.atan2(e.y - 58 - p.y, e.x - p.x) + CONE_HALF - 0.05;
+    else p.aim = aimRimClipped(p, e, -1);
   }
   if (name === 'cover') {
     // P0 evidence, honestly staged: swing the beam dead onto the effigy and run the
@@ -232,8 +239,13 @@ export function stageShot(name, state, step) {
   }
   if (name === 'explore') {
     // a light yin-wind: the cone stays near full reach so the talisman sits
-    // deep in the beam and the rim-clipped figure keeps its lit half
+    // deep in the beam and the rim-clipped figure keeps its lit half; one
+    // shrine candle burns top-right so the altar reads as a lit anchor,
+    // never an isolated unlit stand
     state.wind.level = 0.15;
+    state.house.candles[0].lit = false;
+    state.house.candles[1].lit = true;
+    state.house.candles[2].lit = false;
     state.house.candles[3].lit = false;
   }
   if (name === 'seal') {

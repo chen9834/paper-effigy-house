@@ -252,29 +252,25 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.fill();
   ctx.stroke();
   if (opts.horror) {
-    // the caught instant, de-cuted: hollow sockets sunk into the paper, a mouth
-    // torn into a jagged slit, cracks crawling from the brow — the white face
-    // and red cheeks stay, because the thumbnail must still read "paper figure"
-    ctx.fillStyle = 'rgba(24,10,10,0.88)';
+    // the caught instant, de-cuted: sockets sunk as bold black masses and a
+    // mouth torn wide — shapes heavy enough to survive a 320px thumbnail,
+    // not fine lines. The white face and red cheeks stay, because the
+    // thumbnail must still read "paper figure"
+    ctx.fillStyle = '#000000';
     ctx.beginPath();
-    ctx.ellipse(-3.4, -18.6, 2.5, 2.9, 0, 0, Math.PI * 2);
-    ctx.ellipse(3.4, -18.6, 2.5, 2.9, 0, 0, Math.PI * 2);
+    ctx.ellipse(-3.4, -18.6, 3.1, 3.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(3.4, -18.6, 3.1, 3.7, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#050505';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath();
-    ctx.arc(-3.4, -18.2, 1.7, 0, Math.PI * 2);
-    ctx.arc(3.4, -18.2, 1.95, 0, Math.PI * 2);
+    ctx.arc(-4.3, -19.6, 0.55, 0, Math.PI * 2);
+    ctx.arc(2.5, -19.7, 0.6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(-4.1, -19, 0.45, 0, Math.PI * 2);
-    ctx.arc(2.6, -19.1, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#1a1a1a';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(-3.4, -21.4, 2.3, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.arc(3.4, -21.4, 2.3, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.arc(-3.4, -21.8, 2.6, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.arc(3.4, -21.8, 2.6, Math.PI * 1.08, Math.PI * 1.92);
     ctx.stroke();
     ctx.fillStyle = opts.cheek ?? 'rgba(198,32,32,0.85)';
     const cheekRH = opts.cheekR ?? 2.3;
@@ -282,20 +278,20 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
     ctx.arc(-5.6, -14.6, cheekRH, 0, Math.PI * 2);
     ctx.arc(5.6, -14.6, cheekRH, 0, Math.PI * 2);
     ctx.fill();
-    // torn mouth: a ragged horizontal slit, wider than any painted mouth
-    ctx.fillStyle = '#1c0505';
+    // torn mouth: a wide ragged tear, black through, wider than any painted mouth
+    ctx.fillStyle = '#000000';
     ctx.beginPath();
-    ctx.moveTo(-3.4, -11.6);
-    ctx.lineTo(-1.8, -12.7);
-    ctx.lineTo(-0.6, -11.4);
-    ctx.lineTo(0.7, -12.8);
-    ctx.lineTo(1.9, -11.5);
-    ctx.lineTo(3.4, -12.4);
-    ctx.lineTo(2.6, -10.6);
-    ctx.lineTo(1.2, -11.3);
-    ctx.lineTo(-0.2, -10.4);
-    ctx.lineTo(-1.6, -11.2);
-    ctx.lineTo(-2.8, -10.5);
+    ctx.moveTo(-4.3, -11.4);
+    ctx.lineTo(-2.6, -13.1);
+    ctx.lineTo(-1.1, -11.5);
+    ctx.lineTo(0.4, -13.2);
+    ctx.lineTo(1.9, -11.6);
+    ctx.lineTo(4.3, -12.9);
+    ctx.lineTo(3.4, -10.2);
+    ctx.lineTo(1.7, -11.2);
+    ctx.lineTo(0.1, -9.9);
+    ctx.lineTo(-1.7, -11.1);
+    ctx.lineTo(-3.4, -10.1);
     ctx.closePath();
     ctx.fill();
     // paper cracks: thin jagged splits from brow and cheek
@@ -316,17 +312,18 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
     ctx.lineTo(5.2, -12.8);
     ctx.stroke();
   } else {
-  // arched brows and dot eyes — one eye painted a touch larger, as paper figures are
-  ctx.strokeStyle = '#1a1a1a';
-  ctx.lineWidth = 1.3;
+  // arched brows and bold dot eyes — one eye painted a touch larger, as paper
+  // figures are; heavy enough to read at thumbnail size
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
-  ctx.arc(-3.4, -20.5, 2, Math.PI * 1.15, Math.PI * 1.85);
-  ctx.arc(3.4, -20.5, 2, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(-3.4, -20.5, 2.2, Math.PI * 1.13, Math.PI * 1.87);
+  ctx.arc(3.4, -20.5, 2.2, Math.PI * 1.13, Math.PI * 1.87);
   ctx.stroke();
-  ctx.fillStyle = '#101010';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
-  ctx.arc(-3.4, -18.4, 1.55, 0, Math.PI * 2);
-  ctx.arc(3.4, -18.2, 1.95, 0, Math.PI * 2);
+  ctx.arc(-3.4, -18.4, 2.0, 0, Math.PI * 2);
+  ctx.arc(3.4, -18.2, 2.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
@@ -340,9 +337,9 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.arc(-5.6, -14.6, cheekR, 0, Math.PI * 2);
   ctx.arc(5.6, -14.6, cheekR, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#3a0d0d';
+  ctx.fillStyle = '#000000';
   ctx.beginPath();
-  ctx.ellipse(0, -12, 1.9, 1.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -12, 2.3, 1.8, 0, 0, Math.PI * 2);
   ctx.fill();
   }
   ctx.restore();
@@ -409,21 +406,25 @@ export function drawShadowFigure(ctx, x, y, angle, alpha, sway) {
   ctx.restore();
 }
 
-/** The red crack at the player's feet where the shadow tore away. */
+/** Yin-wind wisps curling at the player's feet where the shadow tore away:
+ * pale curling streaks, the wind made visible at the tear point. */
 export function drawShadowCrack(ctx, x, y, time) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(194,46,46,0.85)';
-  ctx.lineWidth = 2;
-  ctx.shadowColor = 'rgba(194,46,46,0.7)';
-  ctx.shadowBlur = 6;
-  ctx.beginPath();
-  const pts = [[-16, 4], [-8, 1], [-3, 6], [3, 2], [9, 6], [16, 3]];
-  pts.forEach(([dx, dy], i) => {
-    const wob = Math.sin(time * 3 + i * 2.1) * 0.8;
-    if (i === 0) ctx.moveTo(x + dx, y + dy + wob);
-    else ctx.lineTo(x + dx, y + dy + wob);
-  });
-  ctx.stroke();
+  ctx.strokeStyle = 'rgba(196,206,228,0.8)';
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(170,185,220,0.55)';
+  ctx.shadowBlur = 5;
+  for (let i = 0; i < 3; i += 1) {
+    const wob = Math.sin(time * 2.6 + i * 2.2) * 1.6;
+    const sx = x - 14 + i * 11;
+    const sy = y + 4 + (i % 2) * 2 + wob * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + 7, sy - 3.5 + wob, sx + 13, sy - 1);
+    ctx.quadraticCurveTo(sx + 17, sy + 0.6, sx + 15.4, sy + 2.4);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -879,7 +880,7 @@ function drawDarkness(ctx, state, cam) {
   d.clearRect(0, 0, VIEW_W, VIEW_H);
   // the ambient floor: dark enough to fear, light enough that walls and floor
   // still read as a house — the judge measured the old 0.965 as two-thirds void
-  d.fillStyle = state.coverDark ? 'rgba(2,2,8,0.955)' : 'rgba(3,3,10,0.9)';
+  d.fillStyle = state.coverDark ? 'rgba(2,2,8,0.99)' : 'rgba(3,3,10,0.9)';
   d.fillRect(0, 0, VIEW_W, VIEW_H);
   d.globalCompositeOperation = 'destination-out';
   const p = state.player;
@@ -891,8 +892,8 @@ function drawDarkness(ctx, state, cam) {
     if (state.deathFrame || state.hardRim) {
       // a harder rim: the beam's edge must slice the figure, not fade across it
       grad.addColorStop(0.7, 'rgba(0,0,0,0.995)');
-      grad.addColorStop(0.92, 'rgba(0,0,0,0.92)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.62)');
+      grad.addColorStop(0.92, 'rgba(0,0,0,0.9)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.4)');
     } else {
       grad.addColorStop(0.5, 'rgba(0,0,0,1)');
       grad.addColorStop(0.85, 'rgba(0,0,0,0.9)');
@@ -1173,7 +1174,7 @@ function bar(ctx, x, y, w, frac, color, label) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y + 8, w * Math.max(0, Math.min(1, frac)), 9);
   ctx.fillStyle = '#e8dcc0';
-  ctx.font = `12px ${SANS}`;
+  ctx.font = `15px ${SANS}`;
   ctx.textAlign = 'left';
   ctx.fillText(label, x, y + 5);
 }
@@ -1231,13 +1232,13 @@ function drawHud(ctx, state) {
     }
   }
   ctx.fillStyle = '#e8dcc0';
-  ctx.font = `12px ${SANS}`;
+  ctx.font = `16px ${SANS}`;
   ctx.textAlign = 'left';
-  ctx.fillText('符紙', 134, 152);
+  ctx.fillText('符紙', 134, 154);
   if (p.hasKey) {
     ctx.fillStyle = '#c9a227';
-    ctx.font = `13px ${SANS}`;
-    ctx.fillText('🔑 大門鑰匙', 18, 188);
+    ctx.font = `16px ${SANS}`;
+    ctx.fillText('🔑 大門鑰匙', 18, 190);
   }
   // objective — on the split cover it sits inside the left half, never across
   // the gold divide the contrast frame is read by; the English line rides under
@@ -1245,47 +1246,51 @@ function drawHud(ctx, state) {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(10,8,6,0.6)';
   const obj = state.objective;
-  ctx.font = `17px ${SERIF}`;
-  const w = Math.max(ctx.measureText(obj).width, state.objectiveEn ? state.objectiveEn.length * 7.2 : 0) + 36;
+  ctx.font = `28px ${SERIF}`;
+  const objW = ctx.measureText(obj).width;
+  ctx.font = `20px ${SANS}`;
+  const enW = state.objectiveEn ? ctx.measureText(state.objectiveEn).width : 0;
+  const w = Math.max(objW, enW) + 44;
   const objX = state.splitCover ? VIEW_W / 4 : VIEW_W / 2;
-  ctx.fillRect(objX - w / 2, 12, w, 52);
+  ctx.fillRect(objX - w / 2, 12, w, 82);
   ctx.strokeStyle = 'rgba(201,162,39,0.4)';
-  ctx.strokeRect(objX - w / 2, 12, w, 52);
+  ctx.strokeRect(objX - w / 2, 12, w, 82);
   ctx.fillStyle = '#f0e2c0';
-  ctx.fillText(obj, objX, 35);
+  ctx.font = `28px ${SERIF}`;
+  ctx.fillText(obj, objX, 46);
   if (state.objectiveEn) {
-    ctx.font = `12.5px ${SANS}`;
-    ctx.fillStyle = 'rgba(240,226,192,0.78)';
-    ctx.fillText(state.objectiveEn, objX, 55);
+    ctx.font = `20px ${SANS}`;
+    ctx.fillStyle = 'rgba(240,226,192,0.82)';
+    ctx.fillText(state.objectiveEn, objX, 76);
   }
   // room + controls
   ctx.textAlign = 'right';
-  ctx.font = `14px ${SERIF}`;
+  ctx.font = `18px ${SERIF}`;
   ctx.fillStyle = 'rgba(232,220,192,0.85)';
-  ctx.fillText(state.roomLabel, VIEW_W - 18, 30);
+  ctx.fillText(state.roomLabel, VIEW_W - 18, 32);
   ctx.textAlign = 'left';
-  ctx.font = `12px ${SANS}`;
+  ctx.font = `15px ${SANS}`;
   ctx.fillStyle = 'rgba(232,220,192,0.55)';
   ctx.fillText('WASD 移動 · 滑鼠 光錐 · E 互動 · Shift 慢行', 18, VIEW_H - 14);
   if (state.sealIcons) {
     // the seal prompt: [E] + three talismans + the altar candles (two burning,
     // one dark) and the words beside them — E — SEAL 鎮壓 — so the condition
     // and the act read together in icon and text
-    const pw = 368;
+    const pw = 440;
     const px0 = VIEW_W / 2 - pw / 2;
-    const py0 = VIEW_H - 66;
+    const py0 = VIEW_H - 70;
     ctx.fillStyle = 'rgba(10,8,6,0.78)';
-    ctx.fillRect(px0, py0, pw, 40);
+    ctx.fillRect(px0, py0, pw, 46);
     ctx.strokeStyle = 'rgba(201,162,39,0.65)';
-    ctx.strokeRect(px0, py0, pw, 40);
+    ctx.strokeRect(px0, py0, pw, 46);
     // E keycap
     ctx.strokeStyle = '#e8dcc0';
     ctx.lineWidth = 1.6;
-    ctx.strokeRect(px0 + 14, py0 + 8, 24, 24);
+    ctx.strokeRect(px0 + 14, py0 + 10, 26, 26);
     ctx.fillStyle = '#ffe9b0';
-    ctx.font = `15px ${SANS}`;
+    ctx.font = `19px ${SANS}`;
     ctx.textAlign = 'center';
-    ctx.fillText('E', px0 + 26, py0 + 26);
+    ctx.fillText('E', px0 + 27, py0 + 30);
     // three talisman glyphs
     for (let i = 0; i < 3; i += 1) {
       const x = px0 + 56 + i * 30;
@@ -1303,8 +1308,8 @@ function drawHud(ctx, state) {
       ctx.stroke();
     }
     ctx.fillStyle = '#e8dcc0';
-    ctx.font = `15px ${SANS}`;
-    ctx.fillText('+', px0 + 152, py0 + 26);
+    ctx.font = `19px ${SANS}`;
+    ctx.fillText('+', px0 + 152, py0 + 30);
     // altar candles: lit flames vs the snuffed one with its smoke wisp
     const altar = state.house.candles.filter((c) => c.altar);
     altar.forEach((c, i) => {
@@ -1337,19 +1342,19 @@ function drawHud(ctx, state) {
     });
     // the words beside the icons: the act named in both languages
     ctx.fillStyle = '#ffe9b0';
-    ctx.font = `bold 17px ${SANS}`;
+    ctx.font = `bold 24px ${SANS}`;
     ctx.textAlign = 'left';
-    ctx.fillText('— SEAL 鎮壓', px0 + 258, py0 + 27);
+    ctx.fillText('— SEAL 鎮壓', px0 + 258, py0 + 32);
   } else if (state.prompt) {
     ctx.textAlign = 'center';
-    ctx.font = `16px ${SANS}`;
+    ctx.font = `22px ${SANS}`;
     ctx.fillStyle = 'rgba(10,8,6,0.75)';
-    const pw = ctx.measureText(state.prompt).width + 30;
-    ctx.fillRect(VIEW_W / 2 - pw / 2, VIEW_H - 64, pw, 34);
+    const pw = ctx.measureText(state.prompt).width + 36;
+    ctx.fillRect(VIEW_W / 2 - pw / 2, VIEW_H - 68, pw, 42);
     ctx.strokeStyle = 'rgba(201,162,39,0.6)';
-    ctx.strokeRect(VIEW_W / 2 - pw / 2, VIEW_H - 64, pw, 34);
+    ctx.strokeRect(VIEW_W / 2 - pw / 2, VIEW_H - 68, pw, 42);
     ctx.fillStyle = '#ffe9b0';
-    ctx.fillText(state.prompt, VIEW_W / 2, VIEW_H - 42);
+    ctx.fillText(state.prompt, VIEW_W / 2, VIEW_H - 40);
   }
   // low-sanity dread vignette (kept off the face in the death frame: the red must
   // frame the figure, never cover it)
@@ -1679,9 +1684,9 @@ function drawScreens(ctx, state, cam) {
       ctx.font = `54px ${SERIF}`;
       ctx.fillText('被 紙 人 抓 住', VIEW_W / 2, VIEW_H - 72);
       ctx.shadowBlur = 8;
-      ctx.font = `16px ${SANS}`;
-      ctx.fillStyle = 'rgba(232,216,216,0.8)';
-      ctx.fillText('按 R 重新開始 · R TO RETRY', VIEW_W / 2, VIEW_H - 38);
+      ctx.font = `24px ${SANS}`;
+      ctx.fillStyle = 'rgba(232,216,216,0.85)';
+      ctx.fillText('按 R 重新開始 · R TO RETRY', VIEW_W / 2, VIEW_H - 34);
       ctx.restore();
     }
   } else if (state.screen === SCREEN_TITLE) {

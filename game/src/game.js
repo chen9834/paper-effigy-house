@@ -79,8 +79,8 @@ export function updateObjective(state) {
     state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 或用鑰匙開門逃生`;
     state.objectiveEn = `Find the talismans ${p.talismans}/${TALISMANS_TO_SEAL} — or escape with the key`;
   } else {
-    state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 它只在光錐邊緣顯形`;
-    state.objectiveEn = `Find the talismans ${p.talismans}/${TALISMANS_TO_SEAL} — it shows only at the beam's rim`;
+    state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 紙人只在光錐邊緣顯形`;
+    state.objectiveEn = `Find the talismans ${p.talismans}/${TALISMANS_TO_SEAL} — the effigy shows only at the rim`;
   }
 }
 

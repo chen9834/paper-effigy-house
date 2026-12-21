@@ -55,22 +55,25 @@ Canvas 2D and ES modules only.
 talismans 1→1→3→3, sanity falling 63→59→35→4.
 
 1. `1-cover.jpg` — 異常： a left-right contrast frame of the same hall, same table,
-   same lanterns, same effigy at the same pinned spot (675,615), no HUD. Left: the
-   effigy straddles the cone boundary, its outer half clipped by darkness (EDGE
-   顯形， alpha 0.66). Right: the beam's core struck it dead-on and the real state
-   machine banished it — eleven larger torn fragments hang along the broken outline
-   where it stood, over a faint sheared afterimage (alpha 0.2) (CORE 消散）. The
-   staging runs genuine steps until the fade completes inside the vanishing window
-   and renders that captured post-banish state; the banish fired at light
-   classification CORE/cone. Both halves burn at matched brightness, so the
-   disappearance reads as the core strike, never a lighting change. Bilingual
-   verdict pills (EDGE 顯形 / CORE 消散） stay readable at 320px wide.
+   same lanterns, same effigy at the same pinned spot (600,600), no HUD. Left: the
+   cone's rim slices through the face — one eye and cheek lit, the rest of the
+   figure sunk into black (EDGE 顯形， alpha 0.66; staged west of the hall table
+   with the near lantern out, so the rim alone decides the slice — pixel-checked:
+   face row crosses from luminance ~3 to ~250 at the face's centre). Right: the
+   beam's core struck it dead-on and the real state machine banished it — eleven
+   larger torn fragments hang along the broken outline where it stood, over a
+   faint sheared afterimage (alpha 0.2) (CORE 消散）. The staging runs genuine
+   steps until the fade completes inside the vanishing window and renders that
+   captured post-banish state; the banish fired at light classification
+   CORE/cone. Both halves burn at matched brightness, so the disappearance reads
+   as the core strike, never a lighting change. Bilingual verdict pills (EDGE
+   顯形 / CORE 消散） stay readable at 320px wide.
 2. `2-explore.jpg` — 威脅： the study diagonal — the player visible at the cone's
    apex, a talisman glowing gold in the beam's foreground, the effigy beyond it
    half-clipped by the rim (centre offset 0.50 of the 0.52 half-angle), its outer
    half fallen dark. While it stands manifest, the player's own shadow stretches
-   toward it along the floor, a red crack at their feet. Measured mean luminance
-   13.5/255 (up from 11.7 before the ambient-floor and wash lifts).
+   toward it along the floor, yin-wind wisps curling at their feet. Measured mean
+   luminance 14.9/255 (up from 11.7 before the ambient-floor and wash lifts).
 3. `3-seal.jpg` — 反制： the shrine altar centred in the cone, two flames burning
    and one snuffed candle (candles drawn at 2.6×; the two flames are countable at
    320px, the snuffed wick's smoke plume clear at full size and faint at 320px),
@@ -78,11 +81,11 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    gold light pooling down through the frame's lower third so figure, candle row
    and prompt form one lit field, the effigy at the cone's edge beside the altar.
 4. `4-death.jpg` — 高潮： the caught instant — one face filling the frame (hat and
-   face ≈70% of frame height, face oval ≈40%), paper face cracked, mouth torn,
-   sockets hollowed, the cone's rim slicing the face — one half warm-lit, one half
-   fallen dark — the frame's right side sinking into vignette, sanity at 4 (red
-   readout), the restart line under the verdict. The horror peak the first three
-   frames build toward.
+   face ≈70% of frame height, face oval ≈40%), sockets sunk as bold black masses
+   and the mouth torn wide — shapes heavy enough to read at 320px — the cone's rim
+   slicing the face, one half warm-lit, one half fallen dark, the frame's right
+   side sinking into vignette, sanity at 4 (red readout), the restart line under
+   the verdict. The horror peak the first three frames build toward.
 
 All four were checked by the author at 320px wide (author self-check, not a blind
 test): the cover's left/right contrast and EDGE/CORE pills read; explore keeps its
