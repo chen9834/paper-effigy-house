@@ -21,16 +21,16 @@ export function stageShot(name, state, step) {
   state.shake = 0;
 
   if (name === 'explore') {
+    // evidence chain frame 2: the threat made plain — the effigy half seen at the cone's far
+    // rim while the talisman glows on the study floor: danger and goal in one frame
     p.x = 400;
     p.y = 370;
-    e.x = at(34, 17).x;
-    e.y = at(34, 17).y;
-    e.alpha = 0;
+    e.x = 200;
+    e.y = 300;
+    p.aim = aimAtEdge(p, e);
     p.sanity = 88;
     p.oil = 91;
     p.talismans = 0;
-    const t = at(6, 8);
-    p.aim = Math.atan2(t.y - p.y, t.x - p.x);
     state.time = 41;
   } else if (name === 'seal') {
     p.x = 860;
@@ -77,7 +77,7 @@ export function stageShot(name, state, step) {
   // settle with real steps, holding the aim, then pin the staged manifestation for the frame
   const input = { up: false, down: false, left: false, right: false, slow: false, aimX: p.x + Math.cos(p.aim) * 300, aimY: p.y + Math.sin(p.aim) * 300, start: false, interact: false, restart: false };
   for (let i = 0; i < 24; i += 1) step(state, input, STEP);
-  if (name === 'cover' || name === 'seal') {
+  if (name === 'cover' || name === 'seal' || name === 'explore') {
     e.state = ENTITY_MANIFEST;
     e.alpha = 0.66;
     e.sway = 1.3;
