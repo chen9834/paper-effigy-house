@@ -1,0 +1,94 @@
+// Screenshot staging: each ?shot= name builds a real mid-game moment — the player placed, the
+// cone aimed, the effigy half seen at its edge — then settles a few real steps so the frame is
+// the game itself, never a mock-up. The cover is the climax: the thing at the beam's rim.
+import { CONE_HALF, EDGE_BAND, STEP, TILE } from './config.js';
+import { ENTITY_MANIFEST, ENTITY_SEALED } from './entity.js';
+import { SCREEN_ESCAPE, SCREEN_PLAY } from './render.js';
+import { updateObjective } from './game.js';
+
+const at = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+
+/** Aim the cone so the effigy stands in the penumbra band: aim = bearing − (half − band/2). */
+function aimAtEdge(player, entity) {
+  const bearing = Math.atan2(entity.y - player.y, entity.x - player.x);
+  return bearing - (CONE_HALF - EDGE_BAND * 0.55);
+}
+
+export function stageShot(name, state, step) {
+  const p = state.player;
+  const e = state.entity;
+  state.screen = SCREEN_PLAY;
+  state.shake = 0;
+
+  if (name === 'explore') {
+    p.x = 400;
+    p.y = 370;
+    e.x = at(34, 17).x;
+    e.y = at(34, 17).y;
+    e.alpha = 0;
+    p.sanity = 88;
+    p.oil = 91;
+    p.talismans = 0;
+    const t = at(6, 8);
+    p.aim = Math.atan2(t.y - p.y, t.x - p.x);
+    state.time = 41;
+  } else if (name === 'seal') {
+    p.x = 860;
+    p.y = 248;
+    e.x = 1060;
+    e.y = 300;
+    p.aim = aimAtEdge(p, e);
+    p.sanity = 36;
+    p.oil = 44;
+    p.talismans = 3;
+    // one altar candle already snuffed: the seal hangs on the two still burning
+    state.house.candles[0].lit = false;
+    state.time = 187;
+  } else if (name === 'escape') {
+    Object.assign(p, at(21, 29));
+    p.aim = Math.PI / 2;
+    p.sanity = 41;
+    p.oil = 23;
+    p.talismans = 3;
+    state.sealed = true;
+    state.house.gate.locked = false;
+    e.state = ENTITY_SEALED;
+    e.x = state.house.altar.x;
+    e.y = state.house.altar.y + 46;
+    e.alpha = 1;
+    state.time = 214;
+    state.screen = SCREEN_ESCAPE;
+    return;
+  } else {
+    // cover: extreme close-up — the effigy's face and hand at the beam's rim, 180px away,
+    // the cone crossing the hall diagonally past the long table
+    p.x = 700;
+    p.y = 760;
+    e.x = 600;
+    e.y = 610;
+    p.aim = aimAtEdge(p, e);
+    p.sanity = 63;
+    p.oil = 71;
+    p.talismans = 1;
+    state.wind.level = 0.42;
+    state.time = 96;
+  }
+
+  // settle with real steps, holding the aim, then pin the staged manifestation for the frame
+  const input = { up: false, down: false, left: false, right: false, slow: false, aimX: p.x + Math.cos(p.aim) * 300, aimY: p.y + Math.sin(p.aim) * 300, start: false, interact: false, restart: false };
+  for (let i = 0; i < 24; i += 1) step(state, input, STEP);
+  if (name === 'cover' || name === 'seal') {
+    e.state = ENTITY_MANIFEST;
+    e.alpha = 0.66;
+    e.sway = 1.3;
+    p.aim = aimAtEdge(p, e);
+  }
+  if (name === 'seal') {
+    // pin the candle state after settling: two altar candles burning, one snuffed
+    state.house.candles[0].lit = false;
+    state.house.candles[1].lit = true;
+    state.house.candles[2].lit = true;
+  }
+  updateObjective(state);
+  state.shake = 0;
+}

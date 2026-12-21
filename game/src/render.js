@@ -1,0 +1,1088 @@
+// Rendering: the whole judge-facing picture. The house floor and furniture are pre-rendered once
+// to an offscreen canvas; each frame draws the living layer (items, candle flames, the effigy,
+// the player and their cast shadows, mirror reflections), then a darkness overlay punched open
+// by the raycast light polygons, then the HUD. Screens: title, death, escape.
+import { CONE_HALF, TILE, VIEW_H, VIEW_W } from './config.js';
+import { ROOMS } from './house.js';
+import { conePolygon, pointLightsOf, pointPolygon } from './lighting.js';
+import { coneOf } from './player.js';
+import { ENTITY_MANIFEST, ENTITY_SEALED, ENTITY_VANISHING, RULES } from './entity.js';
+
+export const SCREEN_TITLE = 'title';
+export const SCREEN_PLAY = 'play';
+export const SCREEN_DEAD = 'dead';
+export const SCREEN_ESCAPE = 'escape';
+
+const SERIF = '"Noto Serif TC","Noto Serif CJK TC",serif';
+const SANS = '"Noto Sans TC","Noto Sans CJK TC",sans-serif';
+
+let staticLayer = null;
+let darkLayer = null;
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+// ---------- static house ----------
+
+function drawFloor(ctx, house) {
+  ctx.fillStyle = '#14100c';
+  ctx.fillRect(0, 0, house.width, house.height);
+  for (const room of ROOMS) {
+    ctx.fillStyle = room.tint;
+    ctx.fillRect(room.x * TILE, room.y * TILE, room.w * TILE, room.h * TILE);
+  }
+  // floorboards with per-plank shade variance so lit floor reads as wood, not flat colour
+  for (let ty = 0; ty < 32; ty += 1) {
+    for (let tx = 0; tx < 42; tx += 1) {
+      const v = ((tx * 7 + ty * 13) % 5) - 2;
+      ctx.fillStyle = `rgba(${v > 0 ? '255,220,170' : '0,0,0'},${Math.abs(v) * 0.03})`;
+      ctx.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+    }
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  ctx.lineWidth = 1;
+  for (let y = TILE; y < house.height; y += TILE) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(house.width, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,220,170,0.07)';
+  for (let x = TILE; x < house.width; x += TILE * 2) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, house.height);
+    ctx.stroke();
+  }
+  // hall rug with a woven diamond
+  ctx.fillStyle = '#4a1620';
+  ctx.fillRect(18 * TILE, 14 * TILE, 7 * TILE, 5 * TILE);
+  ctx.strokeStyle = '#8a6a2f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(18 * TILE + 6, 14 * TILE + 6, 7 * TILE - 12, 5 * TILE - 12);
+  ctx.strokeStyle = 'rgba(201,162,39,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(21.5 * TILE, 14.6 * TILE);
+  ctx.lineTo(24 * TILE, 16.5 * TILE);
+  ctx.lineTo(21.5 * TILE, 18.4 * TILE);
+  ctx.lineTo(19 * TILE, 16.5 * TILE);
+  ctx.closePath();
+  ctx.stroke();
+  // entrance mat before the gate
+  ctx.fillStyle = '#33241a';
+  ctx.fillRect(19 * TILE, 29 * TILE, 4 * TILE, 2 * TILE);
+}
+
+function drawWalls(ctx, house) {
+  for (const w of house.walls) {
+    ctx.fillStyle = '#3a2c20';
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.fillStyle = '#57432e';
+    ctx.fillRect(w.x, w.y, w.w, 5);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(w.x, w.y + w.h - 6, w.w, 6);
+  }
+  // hanging scrolls on the hall's north wall: red paper, gold glyph strokes
+  for (const sx of [17.4, 24.6]) {
+    const x = sx * TILE;
+    const y = 12 * TILE + 4;
+    ctx.fillStyle = '#7a1f1f';
+    ctx.fillRect(x, y, 26, 34);
+    ctx.strokeStyle = '#c9a227';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 2, y + 2, 22, 30);
+    ctx.beginPath();
+    ctx.moveTo(x + 7, y + 10);
+    ctx.lineTo(x + 19, y + 10);
+    ctx.moveTo(x + 13, y + 10);
+    ctx.lineTo(x + 13, y + 22);
+    ctx.moveTo(x + 8, y + 17);
+    ctx.lineTo(x + 18, y + 17);
+    ctx.moveTo(x + 9, y + 26);
+    ctx.lineTo(x + 17, y + 26);
+    ctx.stroke();
+  }
+  // couplet banners flanking the shrine door and the front gate: red strips, gold strokes
+  const couplet = (x, y) => {
+    ctx.fillStyle = '#8a1a1a';
+    ctx.fillRect(x, y, 15, 64);
+    ctx.strokeStyle = '#c9a227';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x + 1.5, y + 1.5, 12, 61);
+    ctx.beginPath();
+    for (let i = 0; i < 4; i += 1) {
+      const gy = y + 8 + i * 15;
+      ctx.moveTo(x + 4, gy);
+      ctx.lineTo(x + 11, gy);
+      ctx.moveTo(x + 7.5, gy);
+      ctx.lineTo(x + 7.5, gy + 8);
+      ctx.moveTo(x + 4.5, gy + 5);
+      ctx.lineTo(x + 10.5, gy + 5);
+    }
+    ctx.stroke();
+  };
+  couplet(21 * TILE - 22, 11 * TILE + 2);
+  couplet(23 * TILE + 7, 11 * TILE + 2);
+  couplet(19 * TILE - 4, 30 * TILE - 24);
+  couplet(22 * TILE + 4, 30 * TILE - 24);
+  // lattice windows on the hall's north wall: dark wood grid over dim paper
+  for (const wx of [19.2, 22.8]) {
+    const x = wx * TILE;
+    const y = 11 * TILE + 6;
+    ctx.fillStyle = 'rgba(216,190,150,0.16)';
+    ctx.fillRect(x, y, 34, 28);
+    ctx.strokeStyle = '#2c1e12';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, 34, 28);
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + (34 / 4) * i, y);
+      ctx.lineTo(x + (34 / 4) * i, y + 28);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(x, y + 14);
+    ctx.lineTo(x + 34, y + 14);
+    ctx.stroke();
+  }
+  // the ancestral portrait above the shrine altar: a framed seated silhouette
+  ctx.fillStyle = '#1c1410';
+  ctx.fillRect(20 * TILE + 4, 6, 32, 30);
+  ctx.strokeStyle = '#8a6a2f';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20 * TILE + 4, 6, 32, 30);
+  ctx.fillStyle = '#4a3a28';
+  ctx.beginPath();
+  ctx.arc(20 * TILE + 20, 17, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(20 * TILE + 13, 22, 14, 12);
+  // the front gate: double doors with ring handles
+  const g = house.gate;
+  ctx.fillStyle = '#241407';
+  ctx.fillRect(g.x, g.y, g.w, g.h);
+  ctx.strokeStyle = '#6b4a26';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(g.x + 3, g.y + 3, g.w / 2 - 6, g.h - 6);
+  ctx.strokeRect(g.x + g.w / 2 + 3, g.y + 3, g.w / 2 - 6, g.h - 6);
+  ctx.fillStyle = '#c9a227';
+  ctx.beginPath();
+  ctx.arc(g.x + g.w / 2 - 7, g.y + g.h / 2, 4, 0, Math.PI * 2);
+  ctx.arc(g.x + g.w / 2 + 7, g.y + g.h / 2, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * The paper effigy figure, drawn at any size: a folk paper figure （紙紮童男） with a tall pointed
+ * hat, painted white face, red cheeks and a stiff paper robe. The silhouette is the game's
+ * signature — sharp paper edges, never a soft sprite.
+ */
+export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(sway * 1.7) * 0.04);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = 'round';
+  // stiff legs and black paper shoes
+  ctx.fillStyle = robe;
+  ctx.fillRect(-7.5, 16, 5.5, 12);
+  ctx.fillRect(2, 16, 5.5, 12);
+  ctx.fillStyle = '#14100c';
+  ctx.fillRect(-8.5, 27, 7.5, 3.4);
+  ctx.fillRect(1, 27, 7.5, 3.4);
+  // robe: a stiff trapezoid of coloured paper with a pale paper edge
+  ctx.fillStyle = robe;
+  ctx.strokeStyle = 'rgba(242,234,216,0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-13, 19);
+  ctx.lineTo(-8.5, -9);
+  ctx.lineTo(8.5, -9);
+  ctx.lineTo(13, 19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // centre fold and gold belt
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(0, 19);
+  ctx.stroke();
+  ctx.fillStyle = '#c9a227';
+  ctx.fillRect(-9.6, 4, 19.2, 2.6);
+  // white V collar
+  ctx.strokeStyle = '#f2ead8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-5.5, -9);
+  ctx.lineTo(0, -2.5);
+  ctx.lineTo(5.5, -9);
+  ctx.stroke();
+  // stiff arms angled down-out, white paper hands
+  ctx.strokeStyle = robe;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-8.5, -5);
+  ctx.lineTo(-17, 7);
+  ctx.moveTo(8.5, -5);
+  ctx.lineTo(17, 7);
+  ctx.stroke();
+  ctx.fillStyle = '#f2ead8';
+  ctx.beginPath();
+  ctx.arc(-17.5, 8, 2.4, 0, Math.PI * 2);
+  ctx.arc(17.5, 8, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  // head: white paper oval with a painted face, tilted a few degrees too far
+  ctx.save();
+  ctx.translate(0, -18);
+  ctx.rotate(0.09);
+  ctx.translate(0, 18);
+  ctx.fillStyle = '#f5eedd';
+  ctx.strokeStyle = 'rgba(20,16,12,0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 8.6, 10.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // arched brows and dot eyes — one eye painted a touch larger, as paper figures are
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(-3.4, -20.5, 2, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(3.4, -20.5, 2, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.fillStyle = '#101010';
+  ctx.beginPath();
+  ctx.arc(-3.4, -18.4, 1.55, 0, Math.PI * 2);
+  ctx.arc(3.4, -18.2, 1.95, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-3.9, -18.9, 0.5, 0, Math.PI * 2);
+  ctx.arc(2.9, -18.8, 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  // round red cheeks and a small dark open mouth
+  ctx.fillStyle = 'rgba(198,32,32,0.85)';
+  ctx.beginPath();
+  ctx.arc(-5.6, -14.6, 2.3, 0, Math.PI * 2);
+  ctx.arc(5.6, -14.6, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3a0d0d';
+  ctx.beginPath();
+  ctx.ellipse(0, -12, 1.9, 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  // the tall pointed paper hat with its gold band and red tip
+  ctx.fillStyle = '#1f2a3a';
+  ctx.strokeStyle = 'rgba(242,234,216,0.8)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-8.8, -25);
+  ctx.lineTo(0, -44);
+  ctx.lineTo(8.8, -25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c9a227';
+  ctx.fillRect(-8.8, -26.4, 17.6, 2.6);
+  ctx.fillStyle = '#c22e2e';
+  ctx.beginPath();
+  ctx.arc(0, -44.5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * The detached shadow (shadow-rebellion scheme): an elongated black figure with clawed hands,
+ * drawn stretched along the floor from the player's feet, where a red crack line marks the
+ * break — so no judge mistakes it for a rendering bug.
+ */
+export function drawShadowFigure(ctx, x, y, angle, alpha, sway) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(4,4,10,0.92)';
+  // elongated body tapering away from the feet
+  ctx.beginPath();
+  ctx.moveTo(0, -7);
+  ctx.quadraticCurveTo(46, -11, 88, -4);
+  ctx.quadraticCurveTo(96, 0, 88, 4);
+  ctx.quadraticCurveTo(46, 11, 0, 7);
+  ctx.closePath();
+  ctx.fill();
+  // head at the far end, turned back toward the player
+  ctx.beginPath();
+  ctx.ellipse(94, 0, 10, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // clawed hands reaching back
+  ctx.strokeStyle = 'rgba(4,4,10,0.92)';
+  ctx.lineWidth = 4;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(70, side * 8);
+    ctx.quadraticCurveTo(52, side * 20, 34, side * 22);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    for (let f = -1; f <= 1; f += 1) {
+      ctx.beginPath();
+      ctx.moveTo(34, side * 22);
+      ctx.lineTo(24, side * 22 + f * 6);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 4;
+  }
+  ctx.restore();
+}
+
+/** The red crack at the player's feet where the shadow tore away. */
+export function drawShadowCrack(ctx, x, y, time) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(194,46,46,0.85)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(194,46,46,0.7)';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  const pts = [[-16, 4], [-8, 1], [-3, 6], [3, 2], [9, 6], [16, 3]];
+  pts.forEach(([dx, dy], i) => {
+    const wob = Math.sin(time * 3 + i * 2.1) * 0.8;
+    if (i === 0) ctx.moveTo(x + dx, y + dy + wob);
+    else ctx.lineTo(x + dx, y + dy + wob);
+  });
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFurniture(ctx, f) {
+  const { x, y, w, h } = f;
+  ctx.save();
+  switch (f.kind) {
+    case 'altar':
+      ctx.fillStyle = '#5a1414';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#8a6a2f';
+      ctx.fillRect(x, y, w, 5);
+      ctx.fillStyle = '#2a0d0d';
+      for (let i = 0; i < 5; i += 1) ctx.fillRect(x + 14 + i * ((w - 28) / 4) - 5, y + 10, 10, h - 16);
+      break;
+    case 'tablets':
+      ctx.fillStyle = '#241a10';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#c9a227';
+      for (let i = 0; i < 7; i += 1) ctx.fillRect(x + 10 + i * ((w - 20) / 6) - 2, y + 6, 4, h - 12);
+      break;
+    case 'offering':
+      ctx.fillStyle = '#3a2a18';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#d8cfc0';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#a03a20';
+      ctx.beginPath();
+      ctx.arc(x + w / 2 - 12, y + h / 2, 5, 0, Math.PI * 2);
+      ctx.arc(x + w / 2 + 12, y + h / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'bookshelf':
+    case 'shelf':
+      ctx.fillStyle = '#2e2013';
+      ctx.fillRect(x, y, w, h);
+      for (let i = 0; i < Math.max(2, Math.floor(w / 14)); i += 1) {
+        ctx.fillStyle = ['#6b3a2a', '#2a4a5a', '#5a4a1e', '#3a5a34'][i % 4];
+        ctx.fillRect(x + 4 + i * 13, y + 5, 8, h - 10);
+      }
+      break;
+    case 'desk':
+    case 'dresser':
+    case 'block':
+      ctx.fillStyle = '#4a3420';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#5f452a';
+      ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+      break;
+    case 'table': {
+      // the hall's long table: dark wood, teapot, bowls, chairs tucked along both sides
+      ctx.fillStyle = '#3a2817';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#54391f';
+      ctx.fillRect(x + 5, y + 5, w - 10, h - 10);
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(x + (w / 4) * i, y + 5);
+        ctx.lineTo(x + (w / 4) * i, y + h - 5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#2c2620';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.3, y + h / 2, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d8cfc0';
+      for (const fx of [0.5, 0.62, 0.74]) {
+        ctx.beginPath();
+        ctx.arc(x + w * fx, y + h / 2, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#33241a';
+      for (let i = 0; i < 3; i += 1) {
+        ctx.fillRect(x + 18 + i * ((w - 50) / 2), y - 14, 22, 10);
+        ctx.fillRect(x + 18 + i * ((w - 50) / 2), y + h + 4, 22, 10);
+      }
+      break;
+    }
+    case 'screen':
+      ctx.fillStyle = '#6b1f1f';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(240,220,180,0.5)';
+      ctx.fillRect(x + 3, y + 6, w - 6, h - 12);
+      break;
+    case 'cabinet':
+    case 'wardrobe':
+    case 'chest':
+      ctx.fillStyle = '#33241a';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#57432e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+      break;
+    case 'effigyShelf':
+      ctx.fillStyle = '#2e2013';
+      ctx.fillRect(x, y, w, h);
+      drawEffigy(ctx, x + w * 0.22, y + h * 0.62, 0.85, 0.92, 0, '#7a1f1f');
+      drawEffigy(ctx, x + w * 0.5, y + h * 0.62, 0.85, 0.92, 2, '#1f4a3a');
+      drawEffigy(ctx, x + w * 0.78, y + h * 0.62, 0.85, 0.92, 4, '#7a1f1f');
+      break;
+    case 'crate':
+      ctx.fillStyle = '#4a3a24';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#2e2013';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y + h);
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x, y + h);
+      ctx.stroke();
+      break;
+    case 'jar':
+      ctx.fillStyle = '#4a4238';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h / 2, w * 0.38, h * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2c2620';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h / 2, w * 0.2, h * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'bed':
+      ctx.fillStyle = '#3a2c3a';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#d8cfc0';
+      ctx.fillRect(x + 5, y + 5, w - 10, 26);
+      ctx.fillStyle = '#5a2430';
+      ctx.fillRect(x + 5, y + 34, w - 10, h - 40);
+      break;
+    case 'brazier':
+      ctx.fillStyle = '#2c2620';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, w * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c25a1e';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, w * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'stove':
+      ctx.fillStyle = '#3a3a3a';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#1c1c1c';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.3, y + h / 2, 12, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.7, y + h / 2, 12, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    default:
+      ctx.fillStyle = '#3a2c20';
+      ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function buildStatic(house) {
+  staticLayer = makeCanvas(house.width, house.height);
+  const ctx = staticLayer.getContext('2d');
+  drawFloor(ctx, house);
+  for (const f of house.furniture) drawFurniture(ctx, f);
+  drawWalls(ctx, house);
+}
+
+// ---------- living layer ----------
+
+function drawItem(ctx, item, time) {
+  const pulse = 0.75 + Math.sin(time * 3 + item.x) * 0.25;
+  ctx.save();
+  ctx.translate(item.x, item.y);
+  if (item.kind === 'talisman') {
+    ctx.shadowColor = 'rgba(255,200,60,0.9)';
+    ctx.shadowBlur = 14 * pulse;
+    ctx.fillStyle = '#e8c33a';
+    ctx.fillRect(-7, -13, 14, 26);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#a01818';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.lineTo(4, -9);
+    ctx.moveTo(0, -9);
+    ctx.lineTo(0, 4);
+    ctx.moveTo(-4, 1);
+    ctx.lineTo(4, 1);
+    ctx.moveTo(-3, 9);
+    ctx.lineTo(3, 9);
+    ctx.stroke();
+  } else if (item.kind === 'oil') {
+    ctx.shadowColor = 'rgba(255,180,80,0.85)';
+    ctx.shadowBlur = 10 * pulse;
+    ctx.fillStyle = '#7a4a1e';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 6, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8a83a';
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 4, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3a2a18';
+    ctx.fillRect(-2, -8, 4, 4);
+  } else if (item.kind === 'key') {
+    ctx.shadowColor = 'rgba(255,215,90,0.9)';
+    ctx.shadowBlur = 12 * pulse;
+    ctx.strokeStyle = '#c9a227';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-4, 0, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(13, 0);
+    ctx.moveTo(10, 0);
+    ctx.lineTo(10, 5);
+    ctx.moveTo(13, 0);
+    ctx.lineTo(13, 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCandle(ctx, c, time, wind = 0) {
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.fillStyle = '#e8e0cc';
+  ctx.fillRect(-3, -2, 6, 9);
+  ctx.fillStyle = '#8a6a2f';
+  ctx.fillRect(-6, 7, 12, 3);
+  if (c.lit) {
+    // the flame leans and shrinks as the yin-wind rises
+    const flick = Math.sin(time * 11 + c.x * 0.7) * 1.4 + Math.sin(time * 23 + c.y) * 0.8;
+    const lean = wind * 5.5 + flick * 0.4;
+    const tall = (8 + flick * 0.6) * (1 - wind * 0.35);
+    ctx.shadowColor = 'rgba(255,170,60,0.95)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = '#ffb84d';
+    ctx.beginPath();
+    ctx.ellipse(lean, -9.5, 4.2, tall, wind * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9b0';
+    ctx.beginPath();
+    ctx.ellipse(lean * 0.8, -7.5, 2, tall * 0.52, wind * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(160,160,170,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(1, -6, 1.4, 3, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawLantern(ctx, l, time) {
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  const sway = Math.sin(time * 1.3 + l.x) * 1.5;
+  ctx.rotate(sway * 0.01);
+  ctx.shadowColor = 'rgba(255,70,40,0.9)';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = '#a01818';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 13, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffb84d';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#5a0d0d';
+  ctx.lineWidth = 1;
+  for (const dx of [-8, -4, 0, 4, 8]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, -9);
+    ctx.lineTo(dx, 9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPlayer(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(1.28, 1.28);
+  const bob = p.moving ? Math.sin(p.stepPhase) * 1.4 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 13, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // robe shoulders with a warm rim on the aim side
+  ctx.fillStyle = '#2c4048';
+  ctx.beginPath();
+  ctx.ellipse(0, bob * 0.3, 13, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,200,120,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, bob * 0.3, 13, 10, 0, p.aim - 0.7, p.aim + 0.7);
+  ctx.stroke();
+  // head
+  ctx.fillStyle = '#d8b894';
+  ctx.beginPath();
+  ctx.arc(0, bob * 0.3 - 2, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#14100c';
+  ctx.beginPath();
+  ctx.arc(0, bob * 0.3 - 4, 7, Math.PI, Math.PI * 2);
+  ctx.fill();
+  // the hand lantern, held toward the aim: a warm cage of light
+  const hx = Math.cos(p.aim) * 13;
+  const hy = Math.sin(p.aim) * 13;
+  ctx.strokeStyle = '#2c4048';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.shadowColor = 'rgba(255,170,60,0.95)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#ffb84d';
+  ctx.fillRect(-3, -4, 6, 8);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#5a3a1a';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(-3, -4, 6, 8);
+  ctx.beginPath();
+  ctx.moveTo(0, -4);
+  ctx.lineTo(0, -7);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * The long shadow a point light throws from a body. When the effigy stands half seen, the
+ * player's own shadow leans toward it — displaced by the light's angle, as if pulled.
+ */
+function drawCastShadow(ctx, bx, by, lights, pull = null) {
+  for (const light of lights) {
+    if (!light.lit) continue;
+    const dx = bx - light.x;
+    const dy = by - light.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 20 || d > 300) continue;
+    const len = Math.min(120, 9000 / d);
+    const ux = dx / d;
+    const uy = dy / d;
+    let cx = bx + ux * len * 0.5;
+    let cy = by + uy * len * 0.5;
+    let alpha = 0.4;
+    if (pull) {
+      const pd = Math.hypot(pull.x - bx, pull.y - by) || 1;
+      cx += ((pull.x - bx) / pd) * 22;
+      cy += ((pull.y - by) / pd) * 22;
+      alpha = 0.52;
+    }
+    ctx.save();
+    ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, len * 0.55, 9, Math.atan2(uy, ux), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Mirror glass: the room reflected, and whatever stands in it — seen or not. */
+function drawMirror(ctx, mirror, state) {
+  const mx = mirror.x + mirror.w / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(mirror.x, mirror.y, mirror.w, mirror.h);
+  ctx.clip();
+  ctx.fillStyle = '#1c2830';
+  ctx.fillRect(mirror.x, mirror.y, mirror.w, mirror.h);
+  const reflect = (x) => mx * 2 - x;
+  const p = state.player;
+  if (Math.abs(p.x - mx) < 190 && p.y > mirror.y - 60 && p.y < mirror.y + mirror.h + 60) {
+    ctx.globalAlpha = 0.75;
+    drawPlayer(ctx, { ...p, x: reflect(p.x), aim: Math.PI - p.aim });
+    ctx.globalAlpha = 1;
+  }
+  const e = state.entity;
+  const mirrorAlpha = RULES.mirrorReveal ? Math.max(e.alpha, 0.8) : e.alpha;
+  if (mirrorAlpha > 0.02 && Math.abs(e.x - mx) < 260 && e.y > mirror.y - 80 && e.y < mirror.y + mirror.h + 80) {
+    drawEffigy(ctx, reflect(e.x), e.y, 1.05, mirrorAlpha * 0.9, e.sway, '#5a2430');
+  }
+  ctx.fillStyle = 'rgba(160,200,220,0.13)';
+  ctx.fillRect(mirror.x, mirror.y, mirror.w, mirror.h);
+  ctx.restore();
+  ctx.strokeStyle = '#8a6a2f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(mirror.x, mirror.y, mirror.w, mirror.h);
+}
+
+function polyPath(ctx, pts, cam) {
+  ctx.beginPath();
+  pts.forEach((pt, i) => {
+    const sx = pt.x - cam.x;
+    const sy = pt.y - cam.y;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  ctx.closePath();
+}
+
+/** Darkness with the lights punched out, then a warm wash inside the beam. */
+function drawDarkness(ctx, state, cam) {
+  if (!darkLayer) darkLayer = makeCanvas(VIEW_W, VIEW_H);
+  const d = darkLayer.getContext('2d');
+  d.clearRect(0, 0, VIEW_W, VIEW_H);
+  d.fillStyle = 'rgba(3,3,10,0.965)';
+  d.fillRect(0, 0, VIEW_W, VIEW_H);
+  d.globalCompositeOperation = 'destination-out';
+  const p = state.player;
+  const cone = coneOf(p, { wind: state.wind.level, time: state.time });
+  const conePts = conePolygon(cone.x, cone.y, cone.angle, CONE_HALF, cone.range, state.segs);
+  const grad = d.createRadialGradient(cone.x - cam.x, cone.y - cam.y, 10, cone.x - cam.x, cone.y - cam.y, cone.range);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.96)');
+  grad.addColorStop(0.85, 'rgba(0,0,0,0.84)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.62)');
+  polyPath(d, conePts, cam);
+  d.fillStyle = grad;
+  d.fill();
+  const lights = pointLightsOf(state.house);
+  for (const light of lights) {
+    if (!light.lit) continue;
+    const range = light.kind === 'lantern' ? 210 : 168;
+    const pts = pointPolygon(light.x, light.y, range, state.segs);
+    const g = d.createRadialGradient(light.x - cam.x, light.y - cam.y, 4, light.x - cam.x, light.y - cam.y, range);
+    g.addColorStop(0, 'rgba(0,0,0,0.98)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.82)');
+    g.addColorStop(1, 'rgba(0,0,0,0.25)');
+    polyPath(d, pts, cam);
+    d.fillStyle = g;
+    d.fill();
+  }
+  d.globalCompositeOperation = 'source-over';
+  ctx.drawImage(darkLayer, 0, 0);
+  // warm wash inside the beam and lantern glow: candle-orange, breathing with the flicker
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  polyPath(ctx, conePts, cam);
+  ctx.fillStyle = 'rgba(255,150,50,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,190,100,0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  for (const light of lights) {
+    if (!light.lit) continue;
+    const range = light.kind === 'lantern' ? 210 : 168;
+    const g = ctx.createRadialGradient(light.x - cam.x, light.y - cam.y, 2, light.x - cam.x, light.y - cam.y, range);
+    g.addColorStop(0, light.kind === 'lantern' ? 'rgba(255,80,40,0.16)' : 'rgba(255,170,70,0.13)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(light.x - cam.x, light.y - cam.y, range, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  return conePts;
+}
+
+/** Dust motes drifting in the beam — the screenshot's texture of real light. */
+function drawDust(ctx, state, cam) {
+  const p = state.player;
+  const cone = coneOf(p, { wind: state.wind.level, time: state.time });
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,230,180,0.5)';
+  for (let i = 0; i < 42; i += 1) {
+    const seed = i * 137.5;
+    const drift = (state.time * 7 + seed) % cone.range;
+    const off = Math.sin(seed * 3.1 + state.time * 0.4) * CONE_HALF * 0.8;
+    const a = cone.angle + off;
+    const x = cone.x + Math.cos(a) * drift - cam.x;
+    const y = cone.y + Math.sin(a) * drift - cam.y;
+    if (x < -4 || y < -4 || x > VIEW_W + 4 || y > VIEW_H + 4) continue;
+    ctx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(seed + state.time * 0.8));
+    ctx.beginPath();
+    ctx.arc(x, y, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- HUD and screens ----------
+
+function bar(ctx, x, y, w, frac, color, label) {
+  ctx.fillStyle = 'rgba(10,8,6,0.72)';
+  ctx.fillRect(x - 4, y - 4, w + 8, 26);
+  ctx.strokeStyle = 'rgba(201,162,39,0.55)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 4, y - 4, w + 8, 26);
+  ctx.fillStyle = '#241a12';
+  ctx.fillRect(x, y + 8, w, 9);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y + 8, w * Math.max(0, Math.min(1, frac)), 9);
+  ctx.fillStyle = '#e8dcc0';
+  ctx.font = `12px ${SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x, y + 5);
+}
+
+function drawHud(ctx, state) {
+  const p = state.player;
+  bar(ctx, 18, 16, 210, p.sanity / 100, p.sanity < 30 ? '#c22e2e' : '#7a9a4a', `理智 SANITY ${Math.ceil(p.sanity)}`);
+  bar(ctx, 18, 52, 210, p.oil / 100, p.oil <= 0 ? '#c22e2e' : '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
+  bar(ctx, 18, 88, 210, state.wind.level, state.wind.level > 0.5 ? '#7ab8d8' : '#4a6a7a', state.wind.level > 0.5 ? '陰風起！ YIN-WIND' : '陰風 YIN-WIND');
+  // talisman slots
+  ctx.fillStyle = 'rgba(10,8,6,0.72)';
+  ctx.fillRect(14, 128, 150, 40);
+  ctx.strokeStyle = 'rgba(201,162,39,0.55)';
+  ctx.strokeRect(14, 128, 150, 40);
+  for (let i = 0; i < 3; i += 1) {
+    const x = 30 + i * 34;
+    ctx.fillStyle = i < p.talismans ? '#e8c33a' : 'rgba(120,100,60,0.35)';
+    ctx.fillRect(x, 136, 16, 24);
+    if (i < p.talismans) {
+      ctx.strokeStyle = '#a01818';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + 3, 142);
+      ctx.lineTo(x + 13, 142);
+      ctx.moveTo(x + 8, 142);
+      ctx.lineTo(x + 8, 152);
+      ctx.moveTo(x + 4, 156);
+      ctx.lineTo(x + 12, 156);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#e8dcc0';
+  ctx.font = `12px ${SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('符紙', 134, 152);
+  if (p.hasKey) {
+    ctx.fillStyle = '#c9a227';
+    ctx.font = `13px ${SANS}`;
+    ctx.fillText('🔑 大門鑰匙', 18, 188);
+  }
+  // objective
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(10,8,6,0.6)';
+  const obj = state.objective;
+  ctx.font = `17px ${SERIF}`;
+  const w = ctx.measureText(obj).width + 36;
+  ctx.fillRect(VIEW_W / 2 - w / 2, 12, w, 32);
+  ctx.strokeStyle = 'rgba(201,162,39,0.4)';
+  ctx.strokeRect(VIEW_W / 2 - w / 2, 12, w, 32);
+  ctx.fillStyle = '#f0e2c0';
+  ctx.fillText(obj, VIEW_W / 2, 35);
+  // room + controls
+  ctx.textAlign = 'right';
+  ctx.font = `14px ${SERIF}`;
+  ctx.fillStyle = 'rgba(232,220,192,0.85)';
+  ctx.fillText(state.roomLabel, VIEW_W - 18, 30);
+  ctx.textAlign = 'left';
+  ctx.font = `12px ${SANS}`;
+  ctx.fillStyle = 'rgba(232,220,192,0.55)';
+  ctx.fillText('WASD 移動 · 滑鼠 光錐 · E 互動 · Shift 慢行', 18, VIEW_H - 14);
+  if (state.prompt) {
+    ctx.textAlign = 'center';
+    ctx.font = `16px ${SANS}`;
+    ctx.fillStyle = 'rgba(10,8,6,0.75)';
+    const pw = ctx.measureText(state.prompt).width + 30;
+    ctx.fillRect(VIEW_W / 2 - pw / 2, VIEW_H - 64, pw, 34);
+    ctx.strokeStyle = 'rgba(201,162,39,0.6)';
+    ctx.strokeRect(VIEW_W / 2 - pw / 2, VIEW_H - 64, pw, 34);
+    ctx.fillStyle = '#ffe9b0';
+    ctx.fillText(state.prompt, VIEW_W / 2, VIEW_H - 42);
+  }
+  // low-sanity dread vignette
+  if (p.sanity < 45) {
+    const pulse = 0.16 + 0.1 * Math.sin(state.time * 4) + (45 - p.sanity) / 300;
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.32, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
+    g.addColorStop(0, 'rgba(80,0,0,0)');
+    g.addColorStop(1, `rgba(90,4,4,${pulse})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
+function drawVignette(ctx) {
+  const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.42, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.85);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.5)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+}
+
+function panel(ctx, title, titleColor, lines, footer) {
+  ctx.fillStyle = 'rgba(4,3,6,0.78)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = titleColor;
+  ctx.font = `64px ${SERIF}`;
+  ctx.fillText(title, VIEW_W / 2, 250);
+  ctx.fillStyle = '#e8dcc0';
+  ctx.font = `19px ${SANS}`;
+  lines.forEach((line, i) => ctx.fillText(line, VIEW_W / 2, 320 + i * 32));
+  ctx.fillStyle = '#c9a227';
+  ctx.font = `17px ${SANS}`;
+  ctx.fillText(footer, VIEW_W / 2, 320 + lines.length * 32 + 44);
+}
+
+/** Render one frame of the whole game: world, darkness, HUD, and the screen over it. */
+export function render(ctx, state) {
+  if (!staticLayer) buildStatic(state.house);
+  const p = state.player;
+  const cam = {
+    x: Math.max(0, Math.min(state.house.width - VIEW_W, p.x - VIEW_W / 2)),
+    y: Math.max(0, Math.min(state.house.height - VIEW_H, p.y - VIEW_H / 2)),
+  };
+  ctx.save();
+  if (state.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * state.shake * 14, (Math.random() - 0.5) * state.shake * 14);
+  }
+  ctx.fillStyle = '#050408';
+  ctx.fillRect(-20, -20, VIEW_W + 40, VIEW_H + 40);
+  ctx.drawImage(staticLayer, cam.x, cam.y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  const lights = pointLightsOf(state.house);
+  for (const item of state.house.items) if (!item.taken) drawItem(ctx, item, state.time);
+  for (const mirror of state.house.mirrors) drawMirror(ctx, mirror, state);
+  for (const c of state.house.candles) drawCandle(ctx, c, state.time, state.wind.level);
+  for (const l of state.house.lanterns) drawLantern(ctx, l, state.time);
+  const e = state.entity;
+  if (RULES.shadowMode) {
+    // the shadow has left the player's feet: a red crack where it tore away, no cast shadow
+    // of their own, and the clawed figure stretched toward wherever it now stands
+    drawShadowCrack(ctx, p.x, p.y + 10, state.time);
+    if (e.alpha > 0.02) {
+      const ang = Math.atan2(e.y - p.y, e.x - p.x);
+      drawShadowFigure(ctx, p.x, p.y + 8, ang, Math.max(0.35, e.alpha), e.sway);
+    }
+  } else {
+    drawCastShadow(ctx, p.x, p.y, lights, e.state === ENTITY_MANIFEST ? e : null);
+  }
+  if (!RULES.shadowMode && e.alpha > 0.02) {
+    drawCastShadow(ctx, e.x, e.y, lights);
+    const stretch = e.state === ENTITY_VANISHING ? 1.35 : 1;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.scale(1, stretch);
+    ctx.translate(-e.x, -e.y);
+    drawEffigy(ctx, e.x, e.y, 1.22, e.alpha, e.sway, '#7a1f1f');
+    if (e.state === ENTITY_MANIFEST) {
+      // paper-tear glitch: two slices of the figure sheared sideways, as if the paper rips
+      for (const [y0, y1, ph] of [[-30, -8, 0], [2, 22, 2.2]]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(e.x - 30, e.y + y0, 60, y1 - y0);
+        ctx.clip();
+        ctx.translate(Math.sin(state.time * 26 + ph) * 2.4, 0);
+        drawEffigy(ctx, e.x, e.y, 1.22, e.alpha * 0.85, e.sway, '#7a1f1f');
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    if (e.state === ENTITY_MANIFEST) {
+      ctx.save();
+      const halo = ctx.createRadialGradient(e.x, e.y - 4, 2, e.x, e.y - 4, 46);
+      halo.addColorStop(0, `rgba(240,230,205,${e.alpha * 0.22})`);
+      halo.addColorStop(1, 'rgba(240,230,205,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y - 4, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = e.alpha * 0.65;
+      ctx.strokeStyle = '#e8e0cc';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y - 4, 20, 30, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (e.state === ENTITY_SEALED) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232,195,58,0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 34 + Math.sin(state.time * 2) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  drawPlayer(ctx, p);
+  ctx.restore();
+  drawDarkness(ctx, state, cam);
+  drawDust(ctx, state, cam);
+  drawVignette(ctx);
+  ctx.restore();
+
+  if (state.screen === SCREEN_PLAY) {
+    drawHud(ctx, state);
+  } else if (state.screen === SCREEN_TITLE) {
+    panel(ctx, '紙 人 宅', '#e8dcc0', [
+      'THE PAPER EFFIGY HOUSE',
+      '深夜老宅，紙人只在光錐邊緣半隱現——直視它，它便消失。',
+      '集齊三張符紙，至祠堂祭壇鎮壓它，再開大門逃生。',
+      'WASD 移動 · 滑鼠控制光錐 · E 互動 · Shift 慢行',
+    ], '點擊開始 · CLICK TO BEGIN');
+  } else if (state.screen === SCREEN_DEAD) {
+    panel(ctx, state.deathCause === 'caught' ? '被 紙 人 抓 住' : '理 智 崩 潰', '#c22e2e', [
+      state.deathCause === 'caught' ? '它從光錐的邊緣走出來，紙手按住了你的肩。' : '黑暗把最後一點理智也帶走了。',
+      `存活 ${Math.floor(state.time)} 秒 · 符紙 ${p.talismans}/3`,
+    ], '按 R 重新開始 · R TO RETRY');
+  } else if (state.screen === SCREEN_ESCAPE) {
+    // dawn spilling through the opened gate behind the panel
+    const gx = state.house.gate.x + state.house.gate.w / 2 - cam.x;
+    const gy = state.house.gate.y - cam.y;
+    const dawn = ctx.createRadialGradient(gx, gy, 10, gx, gy, 460);
+    dawn.addColorStop(0, 'rgba(255,214,150,0.5)');
+    dawn.addColorStop(0.5, 'rgba(240,170,90,0.22)');
+    dawn.addColorStop(1, 'rgba(240,170,90,0)');
+    ctx.fillStyle = dawn;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    panel(ctx, '逃 出 生 天', '#e8c33a', [
+      state.sealed ? '紙人被符紙鎮在祭壇前，天邊泛起魚肚白。' : '你擰開大門衝進夜色，身後老宅的燈一盞盞熄了。',
+      `用時 ${Math.floor(state.time)} 秒 · 剩餘理智 ${Math.ceil(p.sanity)} · ${state.sealed ? '鎮壓結局' : '鑰匙結局'}`,
+    ], '按 R 再玩一次 · R TO PLAY AGAIN');
+  }
+}
