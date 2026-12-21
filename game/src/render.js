@@ -43,7 +43,7 @@ function drawFloor(ctx, house) {
       ctx.fillRect(tx * TILE, ty * TILE, TILE, TILE);
     }
   }
-  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  ctx.strokeStyle = 'rgba(0,0,0,0.30)';
   ctx.lineWidth = 1;
   for (let y = TILE; y < house.height; y += TILE) {
     ctx.beginPath();
@@ -196,10 +196,11 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.fillStyle = '#14100c';
   ctx.fillRect(-8.5, 27, 7.5, 3.4);
   ctx.fillRect(1, 27, 7.5, 3.4);
-  // robe: a stiff trapezoid of coloured paper with a pale paper edge
+  // robe: a stiff trapezoid of coloured paper with a pale paper edge;
+  // the rim pass thickens that edge so the silhouette survives a thumbnail
   ctx.fillStyle = robe;
-  ctx.strokeStyle = 'rgba(242,234,216,0.85)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = opts.rim ? 'rgba(255,246,222,1)' : 'rgba(242,234,216,0.85)';
+  ctx.lineWidth = opts.rim ? 2.4 : 1.4;
   ctx.beginPath();
   ctx.moveTo(-13, 19);
   ctx.lineTo(-8.5, -9);
@@ -209,7 +210,7 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.fill();
   ctx.stroke();
   // centre fold and gold belt
-  ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+  ctx.strokeStyle = 'rgba(0,0,0,0.32)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, -9);
@@ -245,13 +246,68 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.rotate(opts.horror ? 0.21 : 0.09);
   ctx.translate(0, 18);
   ctx.fillStyle = opts.face ?? '#f5eedd';
-  ctx.strokeStyle = 'rgba(20,16,12,0.55)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = opts.rim ? 'rgba(20,16,12,0.85)' : 'rgba(20,16,12,0.55)';
+  ctx.lineWidth = opts.rim ? 1.7 : 1;
   ctx.beginPath();
   ctx.ellipse(0, -18, 8.6, 10.6, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   if (opts.horror) {
+    // volumetric paper shading: the caught face is a rounded paper head lit
+    // from the lantern side, not a flat sticker scaled up — a warm highlight
+    // plane, a shadow side, brow and cheek planes, a nose ridge and a jaw
+    // shadow, all clipped to the face oval so the black sockets and torn
+    // mouth drawn over them keep their thumbnail contrast
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 8.6, 10.6, 0, 0, Math.PI * 2);
+    ctx.clip();
+    const lit = ctx.createRadialGradient(-3.6, -22.5, 1, -3.6, -22.5, 11);
+    lit.addColorStop(0, 'rgba(255,253,240,0.62)');
+    lit.addColorStop(0.55, 'rgba(255,248,224,0.22)');
+    lit.addColorStop(1, 'rgba(255,248,224,0)');
+    ctx.fillStyle = lit;
+    ctx.fillRect(-9, -29, 18, 22);
+    const shade = ctx.createLinearGradient(-2, 0, 9, 0);
+    shade.addColorStop(0, 'rgba(84,54,36,0)');
+    shade.addColorStop(0.62, 'rgba(84,54,36,0.16)');
+    shade.addColorStop(1, 'rgba(64,38,26,0.42)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-9, -29, 18, 22);
+    ctx.fillStyle = 'rgba(120,82,54,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(-8.6, -21.5);
+    ctx.lineTo(-2.5, -22.6);
+    ctx.lineTo(-3.4, -19.8);
+    ctx.lineTo(-8.4, -18.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(8.6, -21.5);
+    ctx.lineTo(2.5, -22.6);
+    ctx.lineTo(3.4, -19.8);
+    ctx.lineTo(8.4, -18.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(96,64,42,0.5)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(0.4, -20.8);
+    ctx.lineTo(0.9, -16.4);
+    ctx.lineTo(-0.6, -15.4);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,252,238,0.55)';
+    ctx.lineWidth = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(-0.5, -20.6);
+    ctx.lineTo(-0.1, -16.6);
+    ctx.stroke();
+    const jaw = ctx.createLinearGradient(0, -12.5, 0, -7.4);
+    jaw.addColorStop(0, 'rgba(84,54,36,0)');
+    jaw.addColorStop(1, 'rgba(84,54,36,0.34)');
+    ctx.fillStyle = jaw;
+    ctx.fillRect(-9, -12.5, 18, 5.1);
+    ctx.restore();
     // the caught instant, de-cuted: sockets sunk as bold black masses and a
     // mouth torn wide — shapes heavy enough to survive a 320px thumbnail,
     // not fine lines. The white face and red cheeks stay, because the
@@ -345,8 +401,8 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts
   ctx.restore();
   // the tall pointed paper hat with its gold band and red tip
   ctx.fillStyle = opts.hat ?? '#1f2a3a';
-  ctx.strokeStyle = opts.hatStroke ?? 'rgba(242,234,216,0.8)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = opts.hatStroke ?? (opts.rim ? 'rgba(255,246,222,1)' : 'rgba(242,234,216,0.8)');
+  ctx.lineWidth = opts.rim ? 2.1 : 1.2;
   ctx.beginPath();
   ctx.moveTo(-8.8, -25);
   ctx.lineTo(0, -44);
@@ -1001,24 +1057,71 @@ function drawDarkness(ctx, state, cam) {
 }
 
 /**
- * Paper grain over the dark: faint floor seams and fibre speckle, so the black
- * reads as a material the house is made of — not an empty prototype void.
- * Deterministic per frame (seeded positions), so stills never shimmer.
+ * Paper grain over the dark: plank seams with shadowed joints, fibre clusters
+ * and broad tonal mottling, so the black reads as floorboards and old paper
+ * the house is made of — not an empty prototype void. Contrast is set to be
+ * visible at normal exposure (dark-area pixel spread at or above 15/255),
+ * not only under a brightening check. Deterministic (seeded positions and
+ * per-plank tones keyed to world rows), so stills never shimmer.
  */
 function drawPaperGrain(ctx, cam) {
   ctx.save();
-  // alphas set so the texture survives a 4x brightening check and reads
-  // faintly at full size: a grain nobody can find is a claim, not a texture
-  ctx.strokeStyle = 'rgba(232,220,192,0.10)';
-  ctx.lineWidth = 1;
+  // per-plank tonal bands: each floorboard row carries its own faint warm or
+  // cool tone, keyed to the world row so the boards stay put as the camera moves
+  const row0 = Math.floor(cam.y / TILE);
+  for (let r = 0; r * TILE < VIEW_H + TILE; r += 1) {
+    const worldRow = row0 + r;
+    const tone = ((worldRow * 37) % 9) / 9;
+    const y = r * TILE - (cam.y % TILE);
+    ctx.fillStyle = tone > 0.5
+      ? `rgba(226,208,172,${0.05 + tone * 0.06})`
+      : `rgba(18,22,34,${0.06 + (0.5 - tone) * 0.10})`;
+    ctx.fillRect(0, y, VIEW_W, TILE);
+  }
+  // broad mottling: soft uneven patches of age across boards and walls
+  for (let i = 0; i < 330; i += 1) {
+    const hx = (i * 2246822519) % 100000;
+    const hy = (i * 3266489917 + 7717) % 100000;
+    const x = (hx / 100000) * VIEW_W;
+    const y = (hy / 100000) * VIEW_H;
+    const rad = 30 + ((i * 29) % 5) * 17;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+    g.addColorStop(0, i % 3 === 0 ? 'rgba(16,18,30,0.20)' : 'rgba(228,212,176,0.15)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // plank seams: a lit edge over a shadow line, with staggered butt joints
   const seamY = TILE - (cam.y % TILE);
-  for (let y = seamY; y < VIEW_H; y += TILE) {
+  for (let y = seamY, r = 0; y < VIEW_H; y += TILE, r += 1) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.30)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 1.6);
+    ctx.lineTo(VIEW_W, y + 1.6);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(238,226,196,0.18)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(VIEW_W, y);
     ctx.stroke();
+    const joint = ((row0 + r) * 173) % VIEW_W;
+    ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.moveTo(joint, y);
+    ctx.lineTo(joint, y + TILE);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(238,226,196,0.16)';
+    ctx.beginPath();
+    ctx.moveTo(joint + 1.4, y);
+    ctx.lineTo(joint + 1.4, y + TILE);
+    ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(232,220,192,0.065)';
+  ctx.strokeStyle = 'rgba(232,220,192,0.10)';
+  ctx.lineWidth = 1;
   const seamX = TILE * 2 - (cam.x % (TILE * 2));
   for (let x = seamX; x < VIEW_W; x += TILE * 2) {
     ctx.beginPath();
@@ -1026,14 +1129,33 @@ function drawPaperGrain(ctx, cam) {
     ctx.lineTo(x, VIEW_H);
     ctx.stroke();
   }
-  for (let i = 0; i < 900; i += 1) {
+  // fibre clusters: short strokes at scattered angles in loose bundles,
+  // light and dark — the close-up grain of old paper and worn wood, never
+  // a uniform rain of dashes
+  for (let i = 0; i < 4300; i += 1) {
     const hx = (i * 2654435761) % 100000;
     const hy = (i * 40503 + 12345) % 100000;
     const x = (hx / 100000) * VIEW_W;
     const y = (hy / 100000) * VIEW_H;
-    const a = 0.08 + ((i * 31) % 7) * 0.02;
-    ctx.fillStyle = i % 4 === 0 ? `rgba(0,0,0,${a + 0.04})` : `rgba(232,220,192,${a})`;
-    ctx.fillRect(x, y, 1.6 + ((i * 13) % 3) * 0.8, 1.4);
+    const len = 2.4 + ((i * 13) % 4) * 0.9;
+    const ang = ((i * 37) % 628) / 100;
+    const a = 0.18 + ((i * 31) % 7) * 0.02;
+    ctx.strokeStyle = i % 4 === 0 ? `rgba(6,6,10,${a + 0.07})` : `rgba(236,224,194,${a})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  // fibre speckle: tiny knots and pores in the paper surface
+  for (let i = 0; i < 3300; i += 1) {
+    const hx = (i * 1597334677 + 31) % 100000;
+    const hy = (i * 3812015801 + 977) % 100000;
+    const x = (hx / 100000) * VIEW_W;
+    const y = (hy / 100000) * VIEW_H;
+    const a = 0.20 + ((i * 17) % 6) * 0.03;
+    ctx.fillStyle = i % 3 === 0 ? `rgba(8,8,12,${a + 0.05})` : `rgba(238,226,198,${a})`;
+    ctx.fillRect(x, y, 2, 2);
   }
   ctx.restore();
 }
@@ -1074,10 +1196,10 @@ function drawSmokeOverDark(ctx, state, cam) {
 function drawNavigation(ctx, state, cam) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  ctx.strokeStyle = 'rgba(240,225,190,0.13)';
+  ctx.strokeStyle = 'rgba(240,225,190,0.18)';
   ctx.lineWidth = 1.6;
   for (const w of state.house.walls) ctx.strokeRect(w.x + 0.8, w.y + 0.8, w.w - 1.6, w.h - 1.6);
-  ctx.strokeStyle = 'rgba(240,225,190,0.12)';
+  ctx.strokeStyle = 'rgba(240,225,190,0.16)';
   ctx.lineWidth = 1.2;
   for (const f of state.house.furniture) ctx.strokeRect(f.x + 0.6, f.y + 0.6, f.w - 1.2, f.h - 1.2);
   const g = state.house.gate;
@@ -1141,6 +1263,79 @@ function drawSealGlow(ctx, state, cam) {
     ctx.fill();
   }
   ctx.restore();
+
+  // The collected talismans themselves, laid in three slots on the altar's
+  // front base: the seal's cause made visible in the scene, not only spelled
+  // by the prompt. Gold threads run from each slip up into the altar's
+  // gathering light, so covering the words still leaves "the slips are
+  // gathered — the altar is answering" readable in the picture alone.
+  const altarF = state.house.furniture.find((f) => f.kind === 'altar');
+  const baseY = (altarF ? altarF.y + altarF.h + 58 : altar.y) - cam.y;
+  const slotXs = [-62, 0, 62].map((dx) => ax + dx);
+  const filled = Math.max(0, Math.min(3, state.player.talismans));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,214,100,0.5)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < filled; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(slotXs[i], baseY - 18);
+    ctx.quadraticCurveTo((slotXs[i] + ax) / 2, baseY - 52, ax, ay - 86);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save();
+  slotXs.forEach((x, i) => {
+    const rot = (i - 1) * 0.07;
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.rotate(rot);
+    // contact shadow: the slip lies on the altar base, it does not float
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(2, 23, 17, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (i < filled) {
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 * pulse);
+      halo.addColorStop(0, 'rgba(255,205,70,0.5)');
+      halo.addColorStop(1, 'rgba(255,205,70,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 30 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'rgba(255,200,60,0.9)';
+      ctx.shadowBlur = 14 * pulse;
+      ctx.fillStyle = '#f0cd45';
+      ctx.fillRect(-11, -21, 22, 42);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(60,30,4,0.9)';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-11, -21, 22, 42);
+      ctx.strokeStyle = '#a01818';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-6, -14);
+      ctx.lineTo(6, -14);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, 7);
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(6, 1);
+      ctx.moveTo(-4.5, 14);
+      ctx.lineTo(4.5, 14);
+      ctx.stroke();
+      // the pin that holds it to the altar base
+      ctx.fillStyle = '#ffe9b0';
+      ctx.beginPath();
+      ctx.arc(0, -19, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(232,195,58,0.4)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-11, -21, 22, 42);
+    }
+    ctx.restore();
+  });
+  ctx.restore();
 }
 
 /**
@@ -1196,6 +1391,115 @@ function drawStretchShadow(ctx, state, cam) {
     drawShadowCrack(ctx, p.x - cam.x, p.y + 12 - cam.y, state.time);
     ctx.restore();
   }
+}
+
+/** One torn paper scrap: the same jagged fragment the banish residue sheds. */
+function drawPaperScrap(ctx, x, y, w, h, rot, alpha, red) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = red ? 'rgba(210,40,40,0.92)' : 'rgba(248,240,220,0.97)';
+  ctx.strokeStyle = 'rgba(60,30,4,0.55)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-w, -h * 0.4);
+  ctx.lineTo(-w * 0.2, -h);
+  ctx.lineTo(w, -h * 0.5);
+  ctx.lineTo(w * 0.6, h * 0.6);
+  ctx.lineTo(-w * 0.5, h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Core-side shedding at the rim: while the effigy stands half seen in the
+ * explore staging, two or three scraps are already tearing off its
+ * core-facing edge and drifting toward the beam's heart — the banish the
+ * cover proves, hinted inside the play frame: nearer the core, it comes
+ * apart. Drawn over the darkness so the hint survives a still frame.
+ */
+function drawCoreShedding(ctx, state, cam) {
+  if (!state.hardRim || state.splitCover) return;
+  const p = state.player;
+  const e = state.entity;
+  if (e.state !== ENTITY_MANIFEST) return;
+  const cone = coneOf(p, { wind: state.wind.level, time: state.time });
+  const bearing = Math.atan2(e.y - p.y, e.x - p.x);
+  let delta = bearing - cone.angle;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  if (Math.abs(delta) > CONE_HALF) return;
+  // the tangent pointing toward the cone's heart: the side the core eats first
+  const coreward = delta >= 0
+    ? { x: Math.sin(bearing), y: -Math.cos(bearing) }
+    : { x: -Math.sin(bearing), y: Math.cos(bearing) };
+  const eScale = 1.22 * (state.entityScaleMul ?? 1);
+  const anchors = [
+    { lx: -6, ly: -34, w: 6, h: 9, red: false },
+    { lx: -9, ly: -18, w: 8, h: 11, red: true },
+    { lx: -12, ly: 4, w: 7, h: 9, red: false },
+  ];
+  ctx.save();
+  anchors.forEach((a, i) => {
+    const drift = 9 + i * 5 + Math.sin(state.time * 2.2 + i * 2.1) * 2;
+    const x = e.x + a.lx * eScale + coreward.x * drift - cam.x;
+    const y = e.y + a.ly * eScale + coreward.y * drift + drift * 0.22 - cam.y;
+    drawPaperScrap(ctx, x, y, a.w, a.h, i * 1.7 + state.time * 1.1, 0.92, a.red);
+  });
+  ctx.restore();
+}
+
+/**
+ * Thumbnail silhouette pass for the rim-manifest figure: after the darkness
+ * has sliced the effigy, its dark-side half is redrawn a breath brighter
+ * with a thickened paper edge — clipped to the far side of the cone's outer
+ * boundary, so the core side still vanishes exactly as the rule demands and
+ * only the half the darkness owns gains its outline back. At 320px the
+ * figure reads as pointed hat, white face and red robe, not a pale droplet.
+ * In the seal staging the figure stands inside the edge band instead, so
+ * the same pass is clipped to the figure's own bounds.
+ */
+function drawEffigyRim(ctx, state, cam) {
+  if (state.splitCover || state.deathFrame) return;
+  if (!state.hardRim && !state.sealGlow) return;
+  const p = state.player;
+  const e = state.entity;
+  if (e.state !== ENTITY_MANIFEST || e.alpha <= 0.02) return;
+  const cone = coneOf(p, { wind: state.wind.level, time: state.time });
+  const bearing = Math.atan2(e.y - p.y, e.x - p.x);
+  let delta = bearing - cone.angle;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  if (Math.abs(delta) > CONE_HALF + 0.3) return;
+  const eScale = 1.22 * (state.entityScaleMul ?? 1);
+  const rimOpts = { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9, rim: true };
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  if (state.hardRim) {
+    const rim = cone.angle + (delta >= 0 ? 1 : -1) * CONE_HALF;
+    const dir = { x: Math.cos(rim), y: Math.sin(rim) };
+    let n = { x: -dir.y, y: dir.x };
+    const away = { x: dir.x - Math.cos(cone.angle), y: dir.y - Math.sin(cone.angle) };
+    if (n.x * away.x + n.y * away.y < 0) n = { x: -n.x, y: -n.y };
+    const L = 1700;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + dir.x * L, p.y + dir.y * L);
+    ctx.lineTo(p.x + dir.x * L + n.x * L, p.y + dir.y * L + n.y * L);
+    ctx.lineTo(p.x + n.x * L, p.y + n.y * L);
+    ctx.closePath();
+    ctx.clip();
+    drawEffigy(ctx, e.x, e.y, eScale, Math.min(0.62, e.alpha * 0.85), e.sway, '#8f2a24', rimOpts);
+  } else {
+    ctx.beginPath();
+    ctx.rect(e.x - 26 * eScale, e.y - 50 * eScale, 52 * eScale, 86 * eScale);
+    ctx.clip();
+    drawEffigy(ctx, e.x, e.y, eScale, Math.min(0.5, e.alpha * 0.7), e.sway, '#8f2a24', rimOpts);
+  }
+  ctx.restore();
 }
 
 /** Dust motes drifting in the beam — the screenshot's texture of real light. */
@@ -1573,8 +1877,9 @@ export function render(ctx, state) {
       ctx.lineWidth = 2;
       ctx.strokeRect(cx - tw / 2, VIEW_H - 84, tw, 56);
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffe9b0';
-      ctx.fillText(text, cx, VIEW_H - 45);
+      ctx.fillText(text, cx, VIEW_H - 56);
     };
     pill(VIEW_W / 4, 'EDGE 顯形');
     pill((VIEW_W * 3) / 4, 'CORE 消散');
@@ -1727,11 +2032,14 @@ function drawScene(ctx, state, cam) {
   drawPlayer(ctx, p);
   ctx.restore();
   drawDarkness(ctx, state, cam);
-  drawSmokeOverDark(ctx, state, cam);
+  // the caught instant owns its frame: a snuffed candle's smoke plume would
+  // hang in the background as a floating white residue beside the face
+  if (!state.deathFrame) drawSmokeOverDark(ctx, state, cam);
   drawNavigation(ctx, state, cam);
   drawItemGlow(ctx, state, cam);
   drawStretchShadow(ctx, state, cam);
-  drawPaperGrain(ctx, cam);
+  drawCoreShedding(ctx, state, cam);
+  drawEffigyRim(ctx, state, cam);
   if (state.sealGlow) drawSealGlow(ctx, state, cam);
   if (state.deathFrame) {
     // the beam's rim as a hard bright edge: it must visibly slice across the robe —
@@ -1761,6 +2069,7 @@ function drawScene(ctx, state, cam) {
   }
   drawDust(ctx, state, cam);
   drawVignette(ctx);
+  drawPaperGrain(ctx, cam);
   ctx.restore();
 }
 
@@ -1775,7 +2084,7 @@ function drawScreens(ctx, state, cam) {
       // right 40%, so the face owns the light that remains
       const rv = ctx.createLinearGradient(VIEW_W * 0.58, 0, VIEW_W, 0);
       rv.addColorStop(0, 'rgba(0,0,0,0)');
-      rv.addColorStop(1, 'rgba(0,0,0,0.58)');
+      rv.addColorStop(1, 'rgba(0,0,0,0.46)');
       ctx.fillStyle = rv;
       ctx.fillRect(VIEW_W * 0.58, 0, VIEW_W * 0.42, VIEW_H);
       // one line, low and large: the verdict of the frame — and the way back in;

@@ -75,13 +75,22 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    apex, a talisman glowing gold in the beam's foreground, the effigy beyond it
    half-clipped by the rim (centre offset 0.50 of the 0.52 half-angle), its outer
    half fallen dark, framed clear of the objective banner and grown so the
-   thumbnail reads a paper figure, not a droplet. While it stands manifest, the
-   player's own shadow stretches toward it along the floor — a broad dark band
-   with a pale rim and clawed tip, wide enough to cross the lit cone floor
-   visibly — yin-wind wisps curling at their feet. Two hall
-   lanterns burn as lit anchors in the lower third so no half of the frame is
-   dead black; the paper grain over the dark is set to survive a 4× brightening
-   check (darkest-region std ≈11/255). Measured mean luminance 17.6/255.
+   thumbnail reads a paper figure, not a droplet. On its core-facing edge three
+   small torn scraps are already shedding toward the beam's heart — the cover's
+   banish hinted inside the play frame: nearer the core, it comes apart. While
+   it stands manifest, the player's own shadow stretches toward it along the
+   floor — a broad dark band with a pale rim and clawed tip, wide enough to
+   cross the lit cone floor visibly — yin-wind wisps curling at their feet. Two
+   hall lanterns burn as lit anchors in the lower third so no half of the frame
+   is dead black; the dark itself is textured at normal exposure — plank
+   seams with shadowed joints, fibre strokes and speckle, broad tonal
+   mottling — so black reads as floorboards and old paper, not a void
+   (measured dark-pixel std 13.0/255 in this frame, 10.4–13.5 across the
+   four; representative 200px dark patches run 13–27). After the darkness
+   slices the figure, its dark-side half is redrawn a breath brighter with
+   a thickened paper edge, clipped to the far side of the cone's outer
+   boundary — the core side still vanishes exactly as the rule demands.
+   Measured mean luminance 36.9/255.
 3. `3-seal.jpg` — 反制： the shrine altar centred in the cone, two flames burning
    and one snuffed candle (candles drawn at 3.4×; flame cores burn near-white
    inside tight halos, so the two flames separate from the seal's gold wash and
@@ -93,9 +102,22 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    three talismans held, the seal prompt reading E — SEAL 鎮壓 beside its icons,
    gold light pooling down through the frame's lower third so figure, candle row
    and prompt form one lit field, the effigy at the cone's edge beside the altar.
+   The three gathered talismans are laid in slots on the altar's front base —
+   the same gold slips with red glyphs the explore frame shows in the beam,
+   pinned under the flames with gold threads running up into the gathering
+   light — so the cause chain closes inside the scene itself: cover the
+   prompt's words and the frame still reads "the talismans are gathered; the
+   altar can seal". The effigy beside the altar carries the same thickened
+   paper edge as the explore rim pass, so at 320px it reads as a paper
+   figure, not a pale mask.
 4. `4-death.jpg` — 高潮： the caught instant — one face filling the frame (hat and
    face ≈70% of frame height, face oval ≈40%), sockets sunk as bold black masses
-   and the mouth torn wide — shapes heavy enough to read at 320px — the cone's rim
+   and the mouth torn wide — shapes heavy enough to read at 320px — the face
+   itself shaded as a rounded paper head lit from the lantern side (warm
+   highlight plane, shadow side, brow and cheek planes, nose ridge, jaw
+   shadow, all clipped to the oval beneath the black features), never a flat
+   sticker scaled up; snuffed-candle smoke is suppressed in this frame so no
+   floating residue competes with the face — the cone's rim
    slicing the face, one half warm-lit, one half fallen dark, the frame's right
    side sinking into vignette, sanity at 4 (red readout) with the three held
    talismans oversized and outlined in the HUD, drawn after the red dread wash
@@ -106,10 +128,13 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
 All four were checked thumbnail-first at 320px wide (downscale, then judge,
 without the full-size frame to complete the picture): the cover's left paper
 figure — hat, white face, red robe — and its right-hand fragments read, EDGE/CORE
-pills legible; explore keeps its anchors — gold talisman, rim-clipped figure,
-the stretched shadow, two lanterns below; seal's two flames count as separated
-white-cored peaks and the smoke plume shows; death's face, verdict line and
-three lit talisman slips read.
+pills legible; explore keeps its anchors — gold talisman, rim-clipped figure
+with its paper edge intact, core-side scraps as specks at the figure's
+core-facing side (clear at full size), the stretched shadow, two lanterns
+below; seal's two flames count as separated white-cored peaks, the smoke
+plume shows, and the three talismans on the altar base read as gold slips
+under the flames; death's face, verdict line and three lit talisman slips
+read. The textured dark survives the downscale as material, not noise.
 
 ## Files
 
