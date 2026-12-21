@@ -182,7 +182,7 @@ function drawWalls(ctx, house) {
  * hat, painted white face, red cheeks and a stiff paper robe. The silhouette is the game's
  * signature — sharp paper edges, never a soft sprite.
  */
-export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f') {
+export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f', opts = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.sin(sway * 1.7) * 0.04);
@@ -244,7 +244,7 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f') {
   ctx.translate(0, -18);
   ctx.rotate(0.09);
   ctx.translate(0, 18);
-  ctx.fillStyle = '#f5eedd';
+  ctx.fillStyle = opts.face ?? '#f5eedd';
   ctx.strokeStyle = 'rgba(20,16,12,0.55)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -269,10 +269,11 @@ export function drawEffigy(ctx, x, y, scale, alpha, sway, robe = '#7a1f1f') {
   ctx.arc(2.9, -18.8, 0.55, 0, Math.PI * 2);
   ctx.fill();
   // round red cheeks and a small dark open mouth
-  ctx.fillStyle = 'rgba(198,32,32,0.85)';
+  ctx.fillStyle = opts.cheek ?? 'rgba(198,32,32,0.85)';
+  const cheekR = opts.cheekR ?? 2.3;
   ctx.beginPath();
-  ctx.arc(-5.6, -14.6, 2.3, 0, Math.PI * 2);
-  ctx.arc(5.6, -14.6, 2.3, 0, Math.PI * 2);
+  ctx.arc(-5.6, -14.6, cheekR, 0, Math.PI * 2);
+  ctx.arc(5.6, -14.6, cheekR, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#3a0d0d';
   ctx.beginPath();
@@ -533,9 +534,17 @@ function drawItem(ctx, item, time) {
   ctx.save();
   ctx.translate(item.x, item.y);
   if (item.kind === 'talisman') {
-    ctx.shadowColor = 'rgba(255,200,60,0.9)';
-    ctx.shadowBlur = 14 * pulse;
-    ctx.fillStyle = '#e8c33a';
+    // a pulsing gold halo so the goal reads at thumbnail size, even across the room
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 30 * pulse);
+    halo.addColorStop(0, 'rgba(255,205,70,0.5)');
+    halo.addColorStop(1, 'rgba(255,205,70,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 30 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowColor = 'rgba(255,200,60,0.95)';
+    ctx.shadowBlur = 22 * pulse;
+    ctx.fillStyle = '#f0cd45';
     ctx.fillRect(-7, -13, 14, 26);
     ctx.shadowBlur = 0;
     ctx.strokeStyle = '#a01818';
@@ -606,10 +615,24 @@ function drawCandle(ctx, c, time, wind = 0) {
     ctx.ellipse(lean * 0.8, -7.5, 2, tall * 0.52, wind * 0.35, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.fillStyle = 'rgba(160,160,170,0.5)';
+    // snuffed: a dark pool where the light was, and a thin smoke wisp still rising —
+    // the missing candle must read as a broken condition, not an unlit prop
+    const pool = ctx.createRadialGradient(0, 2, 2, 0, 2, 34);
+    pool.addColorStop(0, 'rgba(0,0,0,0.55)');
+    pool.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = pool;
     ctx.beginPath();
-    ctx.ellipse(1, -6, 1.4, 3, 0.3, 0, Math.PI * 2);
+    ctx.arc(0, 2, 34, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#6a6255';
+    ctx.fillRect(-3, -2, 6, 9);
+    for (let i = 0; i < 3; i += 1) {
+      const rise = ((time * 6 + i * 9 + c.x) % 26);
+      ctx.fillStyle = `rgba(170,170,180,${0.34 - rise * 0.011})`;
+      ctx.beginPath();
+      ctx.ellipse(1 + Math.sin(time * 2 + i * 2 + rise * 0.2) * 2.2, -6 - rise, 1.6 + rise * 0.09, 3 + rise * 0.16, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -773,7 +796,7 @@ function drawDarkness(ctx, state, cam) {
   if (!darkLayer) darkLayer = makeCanvas(VIEW_W, VIEW_H);
   const d = darkLayer.getContext('2d');
   d.clearRect(0, 0, VIEW_W, VIEW_H);
-  d.fillStyle = 'rgba(3,3,10,0.965)';
+  d.fillStyle = state.coverDark ? 'rgba(2,2,8,0.99)' : 'rgba(3,3,10,0.965)';
   d.fillRect(0, 0, VIEW_W, VIEW_H);
   d.globalCompositeOperation = 'destination-out';
   const p = state.player;
@@ -782,9 +805,16 @@ function drawDarkness(ctx, state, cam) {
   if (!state.suppressCone) {
     const grad = d.createRadialGradient(cone.x - cam.x, cone.y - cam.y, 10, cone.x - cam.x, cone.y - cam.y, cone.range);
     grad.addColorStop(0, 'rgba(0,0,0,1)');
-    grad.addColorStop(0.55, 'rgba(0,0,0,0.95)');
-    grad.addColorStop(0.85, 'rgba(0,0,0,0.7)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+    if (state.deathFrame) {
+      // a harder rim: the beam's edge must slice the figure, not fade across it
+      grad.addColorStop(0.7, 'rgba(0,0,0,0.99)');
+      grad.addColorStop(0.92, 'rgba(0,0,0,0.88)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+    } else {
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.95)');
+      grad.addColorStop(0.85, 'rgba(0,0,0,0.7)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+    }
     polyPath(d, conePts, cam);
     d.fillStyle = grad;
     d.fill();
@@ -810,7 +840,7 @@ function drawDarkness(ctx, state, cam) {
   ctx.globalCompositeOperation = 'lighter';
   if (!state.suppressCone) {
     polyPath(ctx, conePts, cam);
-    ctx.fillStyle = 'rgba(255,150,50,0.24)';
+    ctx.fillStyle = state.coverDark ? 'rgba(255,150,50,0.16)' : 'rgba(255,150,50,0.24)';
     ctx.fill();
     const corePts = conePolygon(cone.x, cone.y, cone.angle, CONE_HALF * 0.55, cone.range, state.segs);
     polyPath(ctx, corePts, cam);
@@ -879,7 +909,27 @@ function bar(ctx, x, y, w, frac, color, label) {
 
 function drawHud(ctx, state) {
   const p = state.player;
-  bar(ctx, 18, 16, 210, p.sanity / 100, p.sanity < 30 ? '#c22e2e' : '#7a9a4a', `理智 SANITY ${Math.ceil(p.sanity)}`);
+  if (state.deathFrame) {
+    // the caught instant: sanity screams red, everything else falls back — the eye
+    // must land on the figure, not the readouts
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    bar(ctx, 18, 16, 150, p.sanity / 100, '#e02020', `理智 SANITY ${Math.ceil(p.sanity)}`);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    bar(ctx, 18, 52, 150, p.oil / 100, '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
+    bar(ctx, 18, 88, 150, state.wind.level, '#7ab8d8', '陰風 YIN-WIND');
+    ctx.restore();
+    const pulse = 0.34 + (45 - p.sanity) / 160;
+    const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.2, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.78);
+    g.addColorStop(0, 'rgba(90,0,0,0.1)');
+    g.addColorStop(1, `rgba(110,4,4,${pulse})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    return;
+  }
+  bar(ctx, 18, 16, 210, p.sanity / 100, p.sanity < 45 ? '#c22e2e' : '#7a9a4a', `理智 SANITY ${Math.ceil(p.sanity)}`);
   bar(ctx, 18, 52, 210, p.oil / 100, p.oil <= 0 ? '#c22e2e' : '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
   bar(ctx, 18, 88, 210, state.wind.level, state.wind.level > 0.5 ? '#7ab8d8' : '#4a6a7a', state.wind.level > 0.5 ? '陰風起！ YIN-WIND' : '陰風 YIN-WIND');
   // talisman slots
@@ -933,7 +983,67 @@ function drawHud(ctx, state) {
   ctx.font = `12px ${SANS}`;
   ctx.fillStyle = 'rgba(232,220,192,0.55)';
   ctx.fillText('WASD 移動 · 滑鼠 光錐 · E 互動 · Shift 慢行', 18, VIEW_H - 14);
-  if (state.prompt) {
+  if (state.sealIcons) {
+    // the seal prompt as pure iconography: [E] + three talismans + the altar candles
+    // (two burning, one dark) — the condition reads without a word of text
+    const pw = 252;
+    const px0 = VIEW_W / 2 - pw / 2;
+    const py0 = VIEW_H - 66;
+    ctx.fillStyle = 'rgba(10,8,6,0.78)';
+    ctx.fillRect(px0, py0, pw, 40);
+    ctx.strokeStyle = 'rgba(201,162,39,0.65)';
+    ctx.strokeRect(px0, py0, pw, 40);
+    // E keycap
+    ctx.strokeStyle = '#e8dcc0';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(px0 + 14, py0 + 8, 24, 24);
+    ctx.fillStyle = '#ffe9b0';
+    ctx.font = `15px ${SANS}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('E', px0 + 26, py0 + 26);
+    // three talisman glyphs
+    for (let i = 0; i < 3; i += 1) {
+      const x = px0 + 56 + i * 30;
+      ctx.fillStyle = '#e8c33a';
+      ctx.fillRect(x, py0 + 8, 15, 24);
+      ctx.strokeStyle = '#a01818';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + 3, py0 + 14);
+      ctx.lineTo(x + 12, py0 + 14);
+      ctx.moveTo(x + 7.5, py0 + 14);
+      ctx.lineTo(x + 7.5, py0 + 24);
+      ctx.moveTo(x + 4, py0 + 28);
+      ctx.lineTo(x + 11, py0 + 28);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e8dcc0';
+    ctx.font = `15px ${SANS}`;
+    ctx.fillText('+', px0 + 152, py0 + 26);
+    // altar candles: lit flames vs the snuffed one with its smoke wisp
+    const altar = state.house.candles.filter((c) => c.altar);
+    altar.forEach((c, i) => {
+      const x = px0 + 172 + i * 26;
+      ctx.fillStyle = c.lit ? '#e8e0cc' : '#5a5348';
+      ctx.fillRect(x, py0 + 18, 7, 13);
+      if (c.lit) {
+        ctx.shadowColor = 'rgba(255,170,60,0.95)';
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = '#ffb84d';
+        ctx.beginPath();
+        ctx.ellipse(x + 3.5, py0 + 12, 3.4, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.strokeStyle = 'rgba(170,170,180,0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x + 3.5, py0 + 16);
+        ctx.quadraticCurveTo(x + 8, py0 + 11, x + 4, py0 + 6);
+        ctx.stroke();
+      }
+    });
+  } else if (state.prompt) {
     ctx.textAlign = 'center';
     ctx.font = `16px ${SANS}`;
     ctx.fillStyle = 'rgba(10,8,6,0.75)';
@@ -993,30 +1103,40 @@ export function render(ctx, state) {
     ctx.beginPath();
     ctx.rect(0, 0, VIEW_W / 2, VIEW_H);
     ctx.clip();
+    state.coverDark = true;
+    state.coverBoost = true;
     drawScene(ctx, state, cam);
+    state.coverDark = false;
+    state.coverBoost = false;
     ctx.restore();
     const oil = p.oil;
     const alpha = state.entity.alpha;
-    p.oil = 0;
-    state.entity.alpha = 0;
-    state.suppressCone = true;
+    const eState = state.entity.state;
+    const aim = p.aim;
+    // right half: the same corridor, the same effigy — but the beam's core strikes it
+    // dead-on and the paper tears apart. Left rim-manifest, right core-banish: the
+    // whole three-link causality (edge shows, core destroys) in one frame.
+    state.entity.state = ENTITY_VANISHING;
+    state.entity.alpha = 0.52;
+    p.aim = Math.atan2(state.entity.y - p.y, state.entity.x - p.x);
     ctx.save();
     ctx.beginPath();
     ctx.rect(VIEW_W / 2, 0, VIEW_W / 2, VIEW_H);
     ctx.clip();
-    // the same corridor again, shifted half a frame: identical table and lanterns, no effigy
+    // the same corridor again, shifted half a frame: identical table and lanterns
     drawScene(ctx, state, { x: cam.x - VIEW_W / 2, y: cam.y });
     ctx.restore();
     p.oil = oil;
     state.entity.alpha = alpha;
-    state.suppressCone = false;
+    state.entity.state = eState;
+    p.aim = aim;
     ctx.fillStyle = '#c9a227';
     ctx.fillRect(VIEW_W / 2 - 1, 0, 2, VIEW_H);
     ctx.font = `16px ${SANS}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#e8c33a';
-    ctx.fillText('光錐邊緣 — 紙人顯形', VIEW_W / 4, 150);
-    ctx.fillText('無光錐 — 空無一物', (VIEW_W * 3) / 4, 150);
+    ctx.fillText('光錐邊緣 — 紙人顯形', VIEW_W / 4, 96);
+    ctx.fillText('光心直射 — 紙人消散', (VIEW_W * 3) / 4, 96);
   } else {
     drawScene(ctx, state, cam);
   }
@@ -1060,16 +1180,34 @@ function drawScene(ctx, state, cam) {
     ctx.translate(e.x, e.y);
     ctx.scale(1, stretch);
     ctx.translate(-e.x, -e.y);
-    drawEffigy(ctx, e.x, e.y, eScale, e.alpha, e.sway, '#7a1f1f');
-    if (e.state === ENTITY_MANIFEST) {
-      // paper-tear glitch: two slices of the figure sheared sideways, as if the paper rips
+    const eOpts = state.coverBoost ? { face: '#fff8e6', cheek: 'rgba(226,26,26,0.97)', cheekR: 2.9 } : {};
+    drawEffigy(ctx, e.x, e.y, eScale, e.alpha, e.sway, '#7a1f1f', eOpts);
+    if (e.state === ENTITY_MANIFEST || e.state === ENTITY_VANISHING) {
+      // paper-tear glitch: slices of the figure sheared sideways, as if the paper rips;
+      // vanishing tears harder and sheds paper fragments into the beam
+      const tear = e.state === ENTITY_VANISHING ? 7 : 2.4;
       for (const [y0, y1, ph] of [[-30, -8, 0], [2, 22, 2.2]]) {
         ctx.save();
         ctx.beginPath();
         ctx.rect(e.x - 30, e.y + y0, 60, y1 - y0);
         ctx.clip();
-        ctx.translate(Math.sin(state.time * 26 + ph) * 2.4, 0);
-        drawEffigy(ctx, e.x, e.y, eScale, e.alpha * 0.85, e.sway, '#7a1f1f');
+        ctx.translate(Math.sin(state.time * 26 + ph) * tear, 0);
+        drawEffigy(ctx, e.x, e.y, eScale, e.alpha * 0.85, e.sway, '#7a1f1f', eOpts);
+        ctx.restore();
+      }
+      if (e.state === ENTITY_VANISHING) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(242,234,216,0.8)';
+        for (let i = 0; i < 7; i += 1) {
+          const fx = e.x + Math.sin(i * 2.4 + state.time * 3) * 16 + i * 3 - 9;
+          const fy = e.y - 26 + ((state.time * 22 + i * 13) % 52);
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(i * 1.1 + state.time * 2);
+          ctx.globalAlpha = 0.75 - (fy - (e.y - 26)) / 70;
+          ctx.fillRect(-3, -4.5, 6, 9);
+          ctx.restore();
+        }
         ctx.restore();
       }
     }
@@ -1113,6 +1251,17 @@ function drawScreens(ctx, state, cam) {
   const p = state.player;
   if (state.screen === SCREEN_PLAY) {
     drawHud(ctx, state);
+    if (state.deathFrame) {
+      // one line, low and large: the verdict of the frame
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(194,46,46,0.85)';
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = '#e8d8d8';
+      ctx.font = `54px ${SERIF}`;
+      ctx.fillText('被 紙 人 抓 住', VIEW_W / 2, VIEW_H - 72);
+      ctx.restore();
+    }
   } else if (state.screen === SCREEN_TITLE) {
     panel(ctx, '紙 人 宅', '#e8dcc0', [
       'THE PAPER EFFIGY HOUSE',

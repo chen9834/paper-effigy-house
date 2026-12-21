@@ -22,11 +22,14 @@ export function stageShot(name, state, step) {
 
   if (name === 'explore') {
     // evidence chain frame 2: the threat made plain — the effigy half seen at the cone's far
-    // rim while the talisman glows on the study floor: danger and goal in one frame
-    p.x = 400;
-    p.y = 370;
-    e.x = 200;
+    // rim while the talisman glows on the study floor: danger and goal in one frame, with
+    // real distance between them so the eye must cross the dark to connect the two. The
+    // camera frames the study's lit band so the subject rides high, not lost in black.
+    p.x = 430;
+    p.y = 360;
+    e.x = 110;
     e.y = 300;
+    state.camOverride = { x: 0, y: 0 };
     p.aim = aimAtEdge(p, e);
     p.sanity = 88;
     p.oil = 91;
@@ -49,13 +52,17 @@ export function stageShot(name, state, step) {
     // the player, sanity all but gone. 'death' holds the caught instant in play (red sanity
     // readout, the figure filling the frame); 'deathpanel' is the same moment under the
     // death screen. Both are real rendered states, settled like every other frame.
-    p.x = 760;
-    p.y = 800;
+    // the caught instant at arm's length: face and upper body fill ~60% of the frame
+    // height, hat tip at the top edge, chin near the midline — not a figure on display
+    // but a face already too close. The cone rim slices across its chest.
+    p.x = 800;
+    p.y = 820;
     e.x = 672;
     e.y = 700;
     p.aim = aimAtEdge(p, e);
-    state.entityScaleMul = 5.0;
-    state.camOverride = { x: 72, y: 360 };
+    state.entityScaleMul = 6.8;
+    state.camOverride = { x: 32, y: 316 };
+    state.deathFrame = true;
     p.sanity = 4;
     p.oil = 9;
     p.talismans = 2;
@@ -85,8 +92,8 @@ export function stageShot(name, state, step) {
     e.y = 695;
     p.aim = aimAtEdge(p, e);
     state.splitCover = true;
-    state.entityScaleMul = 1.7;
-    state.camOverride = { x: 440, y: 440 };
+    state.entityScaleMul = 2.3;
+    state.camOverride = { x: 402, y: 450 };
     p.sanity = 63;
     p.oil = 71;
     p.talismans = 1;
@@ -121,11 +128,17 @@ export function stageShot(name, state, step) {
       state.screen = SCREEN_PLAY;
     }
   }
+  if (name === 'explore') {
+    // a rising yin-wind pulls the cone in: less empty triangle, more pressure
+    state.wind.level = 0.5;
+  }
   if (name === 'seal') {
     // pin the candle state after settling: two altar candles burning, one snuffed
     state.house.candles[0].lit = false;
     state.house.candles[1].lit = true;
     state.house.candles[2].lit = true;
+    // the seal prompt renders as icons (talismans + candle states), not text
+    state.sealIcons = true;
   }
   updateObjective(state);
   state.shake = 0;
