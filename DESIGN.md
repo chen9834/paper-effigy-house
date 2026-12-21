@@ -26,7 +26,13 @@ Gather 3 talismans （符紙） scattered through the study, storage, bedroom, k
 them to the shrine altar and seal the effigy (E) to unlock the front gate; escape. The gate key
 in storage offers a second, worse ending: leave unsealed, with it still hunting. Sanity drains
 in darkness and at every sighting; battery drains with the beam and dies to a stub of light.
-Death: sanity zero, or caught.
+Death: sanity zero, or caught. The first minute is a grace period (oil and darkness
+drain at quarter rate) so orientation is not punished before the first scare; the effigy
+starts in the hall and steers around furniture, so its first approach teaches the rim
+rule by encounter. Talismans keep a gold glow through darkness wherever the player has
+line of sight, so the pickup prompt never announces an invisible object. The objective
+banner speaks Chinese with an English line beneath, and turns to the sealing present
+（祭壇之前） when the player stands at the altar.
 
 ## The house
 
@@ -44,38 +50,44 @@ Canvas 2D and ES modules only.
 
 ## Screenshots: the four-frame evidence chain
 
-異常 → 威脅 → 反制 → 解決，one causal evidence per frame, staged deterministically in
-`game/src/shots.js` and captured at 1280×720:
+異常 → 威脅 → 反制 → 高潮，one causal evidence per frame, staged deterministically in
+`game/src/shots.js` and captured at 1280×720. The readouts tell one journey in order:
+talismans 1→1→3→3, sanity falling 63→59→35→4.
 
-1. `1-cover.jpg` — 異常： a left-right contrast frame of the same corridor, same table,
-   same lanterns, same effigy at the same spot. Left: the effigy's face in close-up at
-   the cone's rim （光錐邊緣 — 紙人顯形， EDGE manifestation, alpha 0.66). Right: the
-   beam's core struck it dead-on and the real state machine banished it — the figure is
-   gone, only torn paper scraps and a faint broken afterimage hang where it stood under
-   the core's warm wash （光心直射 — 紙人消散）. The staging runs genuine steps until
-   the fade completes inside the vanishing window and renders that captured post-banish
-   state; the banish fired at light classification CORE/cone, coneT≈0.016. The whole
-   three-link causality — edge shows, core destroys — is inside the contact sheet, and
-   the label matches the rendered state exactly. Framed tight on the altar table so the
-   pair fills the frame; the objective banner sits inside the left half, never across
-   the divide; both halves render the figure at one identical pinned position.
-2. `2-explore.jpg` — 威脅： the study pulled in close, the effigy standing large at the
-   beam's rim as the frame's first focal point, a talisman glowing below-left of it —
-   danger reads before the goal. While it stands manifest, the player's own
-   shadow stretches toward it along the floor, a red crack at their feet.
-3. `3-seal.jpg` — 反制： the shrine altar in one compact field, two candles burning
-   and one snuffed (smoke rising), three talismans held, the icon seal prompt up,
-   gold light gathering over the altar, the effigy looming at the cone's rim right
-   beside the candle row it is about to be sealed against.
-4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and
-   fills the frame (face oval ≈30% of frame height, hat and face ≈56%), its paper
-   face cracked, mouth torn, sockets hollowed, the cone's rim a hard bright edge
-   slicing the face — one half lit, one half fallen dark — sanity at 4 (red readout),
-   oil at 9, the yin-wind in a lull so the beam still reaches. The horror peak the
-   first three frames build toward.
+1. `1-cover.jpg` — 異常： a left-right contrast frame of the same hall, same table,
+   same lanterns, same effigy at the same pinned spot (675,615), no HUD. Left: the
+   effigy straddles the cone boundary, its outer half clipped by darkness (EDGE
+   顯形， alpha 0.66). Right: the beam's core struck it dead-on and the real state
+   machine banished it — eleven larger torn fragments hang along the broken outline
+   where it stood, over a faint sheared afterimage (alpha 0.2) (CORE 消散）. The
+   staging runs genuine steps until the fade completes inside the vanishing window
+   and renders that captured post-banish state; the banish fired at light
+   classification CORE/cone. Both halves burn at matched brightness, so the
+   disappearance reads as the core strike, never a lighting change. Bilingual
+   verdict pills (EDGE 顯形 / CORE 消散） stay readable at 320px wide.
+2. `2-explore.jpg` — 威脅： the study diagonal — the player visible at the cone's
+   apex, a talisman glowing gold in the beam's foreground, the effigy beyond it
+   half-clipped by the rim (centre offset 0.50 of the 0.52 half-angle), its outer
+   half fallen dark. While it stands manifest, the player's own shadow stretches
+   toward it along the floor, a red crack at their feet. Measured mean luminance
+   13.5/255 (up from 11.7 before the ambient-floor and wash lifts).
+3. `3-seal.jpg` — 反制： the shrine altar centred in the cone, two flames burning
+   and one snuffed candle (candles drawn at 2.6×; the two flames are countable at
+   320px, the snuffed wick's smoke plume clear at full size and faint at 320px),
+   three talismans held, the seal prompt reading E — SEAL 鎮壓 beside its icons,
+   gold light pooling down through the frame's lower third so figure, candle row
+   and prompt form one lit field, the effigy at the cone's edge beside the altar.
+4. `4-death.jpg` — 高潮： the caught instant — one face filling the frame (hat and
+   face ≈70% of frame height, face oval ≈40%), paper face cracked, mouth torn,
+   sockets hollowed, the cone's rim slicing the face — one half warm-lit, one half
+   fallen dark — the frame's right side sinking into vignette, sanity at 4 (red
+   readout), the restart line under the verdict. The horror peak the first three
+   frames build toward.
 
-All four were checked by the author at 320px wide: the pointed-hat figure stays readable
-(author self-check, not a blind test).
+All four were checked by the author at 320px wide (author self-check, not a blind
+test): the cover's left/right contrast and EDGE/CORE pills read; explore keeps its
+two anchors — the gold talisman and the rim-clipped figure; seal's two flames stay
+countable; death's face, red cheeks and verdict line are unmistakable.
 
 ## Files
 

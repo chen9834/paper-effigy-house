@@ -5,7 +5,5 @@ kit2.tar.gz
 kit2/
 best-horror-game-20261220-1600-kit/
 requirements.json
-package.json
 package-lock.json
-test.mjs
 bundle.tar.gz

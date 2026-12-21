@@ -29,7 +29,9 @@ export function createGame(seed = 1) {
     house,
     segs: buildSegments(house.blockers),
     player: createPlayer(house.playerSpawn),
-    entity: createEntity(house.entitySpawns[0]),
+    // the effigy starts in the hall, one room from the entrance: its first
+    // approach teaches the rim rule by encounter, not by caption
+    entity: createEntity(house.entitySpawns[3]),
     rng: makeRng(seed),
     screen: SCREEN_TITLE,
     time: 0,
@@ -59,12 +61,27 @@ export function altarLit(state) {
 
 export function updateObjective(state) {
   const p = state.player;
-  if (state.sealed) state.objective = '大門已開 — 逃出去！';
-  else if (p.talismans >= TALISMANS_TO_SEAL && altarLit(state) < ALTAR_CANDLES_TO_SEAL) {
+  const altarDist = Math.hypot(p.x - state.house.altar.x, p.y - state.house.altar.y);
+  if (state.sealed) {
+    state.objective = '大門已開 — 逃出去！';
+    state.objectiveEn = 'The gate is open — get out!';
+  } else if (p.talismans >= TALISMANS_TO_SEAL && altarLit(state) < ALTAR_CANDLES_TO_SEAL) {
     state.objective = `祭壇燭火只剩 ${altarLit(state)} 盞 — 點亮燭火（E）再鎮壓`;
-  } else if (p.talismans >= TALISMANS_TO_SEAL) state.objective = '至祠堂祭壇鎮壓紙人';
-  else if (p.hasKey) state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 或用鑰匙開門逃生`;
-  else state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 它只在光錐邊緣顯形`;
+    state.objectiveEn = `Only ${altarLit(state)} altar candle(s) lit — relight (E), then seal`;
+  } else if (p.talismans >= TALISMANS_TO_SEAL && altarDist < 280) {
+    // at the altar the banner speaks in the sealing present, not travel directions
+    state.objective = '祭壇之前 — 以三張符紙鎮壓紙人';
+    state.objectiveEn = 'Before the altar — seal the effigy with the three talismans';
+  } else if (p.talismans >= TALISMANS_TO_SEAL) {
+    state.objective = '至祠堂祭壇鎮壓紙人';
+    state.objectiveEn = 'Go to the shrine altar and seal the effigy';
+  } else if (p.hasKey) {
+    state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 或用鑰匙開門逃生`;
+    state.objectiveEn = `Find the talismans ${p.talismans}/${TALISMANS_TO_SEAL} — or escape with the key`;
+  } else {
+    state.objective = `尋找符紙 ${p.talismans}/${TALISMANS_TO_SEAL} — 它只在光錐邊緣顯形`;
+    state.objectiveEn = `Find the talismans ${p.talismans}/${TALISMANS_TO_SEAL} — it shows only at the beam's rim`;
+  }
 }
 
 function near(x1, y1, x2, y2, r) {
@@ -134,7 +151,7 @@ function promptFor(state, target) {
     return state.player.oil >= RELIGHT_OIL_COST ? `[E] 點亮燭火（燈油 -${RELIGHT_OIL_COST}）` : '燈油不足，點不亮燭火';
   }
   if (target.type === 'sealBlocked') return `祭壇燭火不足 — 需 ${ALTAR_CANDLES_TO_SEAL} 盞亮著才能鎮壓`;
-  if (target.type === 'seal') return '[E] 以三張符紙鎮壓紙人';
+  if (target.type === 'seal') return '[E] 以三張符紙鎮壓紙人 · SEAL';
   if (target.type === 'gate') {
     return state.sealed || state.player.hasKey ? '[E] 推開大門' : '大門鎖著 — 鎮壓紙人，或找到鑰匙';
   }
@@ -221,14 +238,17 @@ export function stepGame(state, input, dt) {
     return;
   }
 
-  // sanity: candle and lantern light restores it; darkness and the half-seen thing take it
+  // sanity: candle and lantern light restores it; darkness and the half-seen thing take it.
+  // The first minute is a grace period — oil and darkness drain at a quarter rate while the
+  // player is still learning the house, so orientation is not punished before the first scare.
+  const grace = state.time < 60 ? 0.25 : 1;
   const lights = pointLightsOf(state.house);
   const own = classifyLight(p.x, p.y, null, lights, state.segs);
   if (own.level !== LIGHT_DARK) p.sanity += SANITY_LIGHT_RECOVER * dt;
-  else p.sanity -= SANITY_DARK_DRAIN * (p.oil > 0 ? 0.4 : 1) * dt;
+  else p.sanity -= SANITY_DARK_DRAIN * (p.oil > 0 ? 0.4 : 1) * grace * dt;
   p.sanity -= entitySanityDrain(state.entity, dt);
   p.sanity = Math.max(0, Math.min(SANITY_MAX, p.sanity));
-  if (p.oil > 0) p.oil = Math.max(0, p.oil - OIL_DRAIN * dt);
+  if (p.oil > 0) p.oil = Math.max(0, p.oil - OIL_DRAIN * grace * dt);
   if (p.sanity <= 0) {
     state.screen = SCREEN_DEAD;
     state.deathCause = 'sanity';
@@ -240,6 +260,7 @@ export function stepGame(state, input, dt) {
   state.prompt = promptFor(state, target);
   if (input.interact) doInteract(state, target);
   state.roomLabel = roomAt(p.x, p.y);
+  updateObjective(state); // the banner follows the player's place, not only events
   state.shake = Math.max(0, state.shake - dt * 1.6);
   audio.stepHeartbeat(dt, heartbeatBpm(state));
 }

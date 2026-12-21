@@ -87,6 +87,28 @@ function moveToward(e, tx, ty, speed, dt, blockers) {
   const ny = e.y + (dy / d) * step;
   if (!insideBlocker(nx, e.y, blockers)) e.x = nx;
   if (!insideBlocker(e.x, ny, blockers)) e.y = ny;
+  if (e.x === nx && e.y === ny) return;
+  // Greedy detour: axis sliding alone wedges the figure against a table's north
+  // edge forever, so when the direct line is blocked, take the free step among
+  // eight directions that closes the most distance. It rounds furniture the
+  // way a paper thing slipping through a dark house would.
+  let best = null;
+  let bestD = d;
+  for (let k = 0; k < 8; k += 1) {
+    const a = (k / 8) * Math.PI * 2;
+    const cx = e.x + Math.cos(a) * step;
+    const cy = e.y + Math.sin(a) * step;
+    if (insideBlocker(cx, cy, blockers)) continue;
+    const cd = Math.hypot(tx - cx, ty - cy);
+    if (cd < bestD - 0.01) {
+      bestD = cd;
+      best = { x: cx, y: cy };
+    }
+  }
+  if (best) {
+    e.x = best.x;
+    e.y = best.y;
+  }
 }
 
 /**
