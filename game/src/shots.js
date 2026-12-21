@@ -39,11 +39,13 @@ export function stageShot(name, state, step) {
     p.y = 425;
     e.x = 480;
     e.y = 230;
-    // framed tighter and lower than v7: the triangle sits centre-frame and
-    // the hall lanterns burn as lit anchors in the lower third, so no half
-    // of the frame is dead black
-    state.camOverride = { x: 0, y: 55 };
-    state.entityScaleMul = 2.6;
+    // framed so the effigy clears the objective banner entirely: the ninth
+    // pass shifts the camera right and grows the figure, so at 320px it
+    // reads as a paper figure — pointed hat, white face, red robe — not a
+    // white droplet; the hall lanterns burn as lit anchors in the lower
+    // third, so no half of the frame is dead black
+    state.camOverride = { x: 170, y: 30 };
+    state.entityScaleMul = 3.0;
     state.hardRim = true;
     // one shrine candle burns top-right as a lit anchor; the rest of the
     // house is dark tonight so no stray lit shelf competes with the triangle
@@ -69,7 +71,7 @@ export function stageShot(name, state, step) {
     e.x = 660;
     e.y = 260;
     state.camOverride = { x: 220, y: 0 };
-    state.entityScaleMul = 2.3;
+    state.entityScaleMul = 2.7;
     state.candleScale = 3.4;
     state.sealGlow = true;
     state.house.candles[3].lit = false;
@@ -139,24 +141,33 @@ export function stageShot(name, state, step) {
     p.x = 700;
     p.y = 840;
     e.x = 600;
-    e.y = 600;
-    // rim through the face itself: aim so the cone's near rim bearing equals
-    // the face's bearing — hat lit above the slice, robe sunk below it, so
-    // the thumbnail reads "half-seen at the edge", not a whole dim figure.
-    // Staged west of the hall table so its shadow never crosses the face,
-    // and the near lantern is out: the cone rim alone decides the slice.
-    p.aim = Math.atan2(e.y - 58 - p.y, e.x - p.x) + CONE_HALF - 0.05;
+    // close enough that the hat tip sits well inside the cone's 452px reach:
+    // at the old spot the tip fell past range and the silhouette lost its
+    // point — the one feature a thumbnail reads first
+    e.y = 690;
+    // rim through the figure's outer quarter, not its face: the ninth pass
+    // learned that a slice through the face kills the thumbnail silhouette —
+    // blind readers saw a red-and-white rectangle, not a paper figure. The
+    // rim now passes 50px left of the figure's centre at face height: hat
+    // tip, face and the near shoulder stay lit, the far arm and robe edge
+    // sink — "half-seen at the edge" with the silhouette intact. The face
+    // centre still sits inside the 0.2 rad edge band, so the frame stays
+    // honest EDGE evidence. Staged west of the hall table so its shadow
+    // never crosses the face, and the near lantern is out.
+    p.aim = Math.atan2(e.y - 95 - p.y, e.x - 50 - p.x) + CONE_HALF;
     state.house.lanterns[0].lit = false;
     state.splitCover = true;
     state.hardRim = true;
-    state.entityScaleMul = 3.5;
+    state.entityScaleMul = 4.3;
     // camera dropped 35px and the figure scaled up: the contrast pair fills
     // the frame instead of leaving the top two-fifths empty black
     state.camOverride = { x: 280, y: 305 };
     p.sanity = 63;
     p.oil = 71;
     p.talismans = 1;
-    state.wind.level = 0.25;
+    // a calm cone: at higher wind the shrunken reach would drop the hat
+    // tip back out of the light the staging just brought it into
+    state.wind.level = 0.1;
     state.time = 96;
   }
 
@@ -166,7 +177,7 @@ export function stageShot(name, state, step) {
   if (name === 'cover' || name === 'seal' || name === 'explore') {
     // pin the staged spot itself: the settle steps drift the figure toward the
     // player, and the cover's two halves must show it at one identical position
-    const staged = { cover: [600, 600], seal: [660, 260], explore: [480, 230] }[name];
+    const staged = { cover: [600, 690], seal: [660, 260], explore: [480, 230] }[name];
     e.x = staged[0];
     e.y = staged[1];
     e.state = ENTITY_MANIFEST;
@@ -176,7 +187,7 @@ export function stageShot(name, state, step) {
     // slices it, not merely dims it; seal: the beam holds altar and figure in
     // one field, the figure inside the edge band beside the altar
     if (name === 'seal') p.aim = -2.58;
-    else if (name === 'cover') p.aim = Math.atan2(e.y - 58 - p.y, e.x - p.x) + CONE_HALF - 0.05;
+    else if (name === 'cover') p.aim = Math.atan2(e.y - 95 - p.y, e.x - 50 - p.x) + CONE_HALF;
     else p.aim = aimRimClipped(p, e, -1);
   }
   if (name === 'cover') {

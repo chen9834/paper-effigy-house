@@ -441,9 +441,11 @@ function drawFurniture(ctx, f) {
       for (let i = 0; i < 5; i += 1) ctx.fillRect(x + 14 + i * ((w - 28) / 4) - 5, y + 10, 10, h - 16);
       break;
     case 'tablets':
+      // ancestral tablets: dull bronze inscriptions, kept well below flame
+      // brightness so the altar's candle count is never confused with them
       ctx.fillStyle = '#241a10';
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#c9a227';
+      ctx.fillStyle = '#7d6420';
       for (let i = 0; i < 7; i += 1) ctx.fillRect(x + 10 + i * ((w - 20) / 6) - 2, y + 6, 4, h - 12);
       break;
     case 'offering':
@@ -673,28 +675,29 @@ function drawCandle(ctx, c, time, wind = 0, scale = 1) {
   ctx.fillStyle = '#8a6a2f';
   ctx.fillRect(-6, 7, 12, 3);
   if (c.lit) {
-    // the flame leans and shrinks as the yin-wind rises; sized and haloed so
-    // each burning candle reads as its own bright dot even at 320px wide —
-    // the seal's "two flames" condition must be countable in a thumbnail
+    // the flame leans and shrinks as the yin-wind rises; the halo stays tight
+    // and the core burns near-white, so each flame stands out of the seal's
+    // gold wash as its own countable dot even at 320px wide — wide halos
+    // merged the two altar flames into one warm blob no reader could count
     const flick = Math.sin(time * 11 + c.x * 0.7) * 1.4 + Math.sin(time * 23 + c.y) * 0.8;
     const lean = wind * 5.5 + flick * 0.4;
     const tall = (11 + flick * 0.7) * (1 - wind * 0.35);
-    const halo = ctx.createRadialGradient(lean, -9.5, 1, lean, -9.5, 30);
-    halo.addColorStop(0, 'rgba(255,190,90,0.34)');
+    const halo = ctx.createRadialGradient(lean, -9.5, 1, lean, -9.5, 13);
+    halo.addColorStop(0, 'rgba(255,190,90,0.20)');
     halo.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(lean, -9.5, 30, 0, Math.PI * 2);
+    ctx.arc(lean, -9.5, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowColor = 'rgba(255,170,60,0.95)';
-    ctx.shadowBlur = 38;
-    ctx.fillStyle = '#ffb84d';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#ffc46b';
     ctx.beginPath();
     ctx.ellipse(lean, -10.5, 5.4, tall, wind * 0.35, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffe9b0';
+    ctx.fillStyle = '#fffdf2';
     ctx.beginPath();
-    ctx.ellipse(lean * 0.8, -8, 2.6, tall * 0.55, wind * 0.35, 0, Math.PI * 2);
+    ctx.ellipse(lean * 0.8, -8, 3.0, tall * 0.62, wind * 0.35, 0, Math.PI * 2);
     ctx.fill();
   } else {
     // snuffed: a dark pool where the light was, and a thin smoke wisp still rising —
@@ -1120,8 +1123,8 @@ function drawSealGlow(ctx, state, cam) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(ax, ay, 6, ax, ay, 440 * pulse);
-  g.addColorStop(0, 'rgba(255,205,70,0.26)');
-  g.addColorStop(0.55, 'rgba(255,180,60,0.13)');
+  g.addColorStop(0, 'rgba(255,205,70,0.17)');
+  g.addColorStop(0.55, 'rgba(255,180,60,0.09)');
   g.addColorStop(1, 'rgba(255,180,60,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -1155,19 +1158,37 @@ function drawStretchShadow(ctx, state, cam) {
   if (dist >= 520) return;
   const near = 1 - dist / 520;
   const ang = Math.atan2(e.y - p.y, e.x - p.x);
-  // the tip reaches toward the danger but never covers the figure itself
-  const len = Math.min(90 + near * 170, dist * 0.7);
+  // the tip reaches toward the danger but never covers the figure itself.
+  // Wide, long and rimmed: a thin black streak on a near-black floor is
+  // invisible in a still frame — two blind readings missed the stretch
+  // entirely — so the shape is broad enough to cross the lit cone floor
+  // as a dark band, with a pale edge where it leaves the light and two
+  // claw prongs at the tip, so "reaching toward it" reads at thumbnail size
+  const len = Math.min(120 + near * 220, dist * 0.85);
+  const w0 = 17;
+  const wMid = 27 + near * 8;
+  const wTip = 6;
+  const shadowPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -w0);
+    ctx.quadraticCurveTo(len * 0.55, -wMid, len, -wTip);
+    ctx.lineTo(len + 26, -15);
+    ctx.lineTo(len + 8, -2);
+    ctx.lineTo(len + 26, 15);
+    ctx.lineTo(len, wTip);
+    ctx.quadraticCurveTo(len * 0.55, wMid, 0, w0);
+    ctx.closePath();
+  };
   ctx.save();
   ctx.translate(p.x - cam.x, p.y + 10 - cam.y);
   ctx.rotate(ang);
-  ctx.fillStyle = `rgba(2,2,8,${Math.min(0.92, 0.62 + near * 0.35)})`;
-  ctx.beginPath();
-  ctx.moveTo(0, -10);
-  ctx.quadraticCurveTo(len * 0.55, -16 - near * 6, len, -3.5);
-  ctx.quadraticCurveTo(len + 12, 0, len, 3.5);
-  ctx.quadraticCurveTo(len * 0.55, 16 + near * 6, 0, 10);
-  ctx.closePath();
+  ctx.fillStyle = `rgba(2,2,8,${Math.min(0.95, 0.78 + near * 0.2)})`;
+  shadowPath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(190,200,230,0.22)';
+  ctx.lineWidth = 2;
+  shadowPath();
+  ctx.stroke();
   ctx.restore();
   if (dist < 320) {
     ctx.save();
@@ -1236,47 +1257,52 @@ function drawHud(ctx, state) {
     bar(ctx, 18, 52, 150, p.oil / 100, '#d8a03a', `燈油 OIL ${Math.ceil(p.oil)}`);
     bar(ctx, 18, 88, 150, state.wind.level, '#7ab8d8', '陰風 YIN-WIND');
     ctx.restore();
-    // the talisman row stays lit: the readout chain 1→1→3→3 must hold in
-    // pixels through the final frame — three bright slips, countable even
-    // shrunk, or the journey's evidence breaks at its climax
-    ctx.fillStyle = 'rgba(10,8,6,0.72)';
-    ctx.fillRect(14, 128, 168, 44);
-    ctx.strokeStyle = 'rgba(201,162,39,0.55)';
-    ctx.strokeRect(14, 128, 168, 44);
-    for (let i = 0; i < 3; i += 1) {
-      const x = 30 + i * 38;
-      ctx.save();
-      if (i < p.talismans) {
-        ctx.shadowColor = 'rgba(232,195,58,0.9)';
-        ctx.shadowBlur = 10;
-      }
-      ctx.fillStyle = i < p.talismans ? '#f2d24a' : 'rgba(120,100,60,0.35)';
-      ctx.fillRect(x, 135, 20, 28);
-      ctx.restore();
-      if (i < p.talismans) {
-        ctx.strokeStyle = '#a01818';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(x + 4, 142);
-        ctx.lineTo(x + 16, 142);
-        ctx.moveTo(x + 10, 142);
-        ctx.lineTo(x + 10, 154);
-        ctx.moveTo(x + 5, 159);
-        ctx.lineTo(x + 15, 159);
-        ctx.stroke();
-      }
-    }
-    ctx.fillStyle = '#e8dcc0';
-    ctx.font = `16px ${SANS}`;
-    ctx.textAlign = 'left';
-    ctx.fillText('符紙', 148, 156);
-    // red dread at the frame's edges only: the centre — the face — stays clear
+    // red dread at the frame's edges only: the centre — the face — stays
+    // clear. Drawn before the talisman row: the wash used to fall over the
+    // slots last and drown their gold at thumbnail size
     const pulse = 0.3 + (45 - p.sanity) / 220;
     const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.34, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.8);
     g.addColorStop(0, 'rgba(90,0,0,0)');
     g.addColorStop(1, `rgba(110,4,4,${pulse})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // the talisman row stays lit and oversized: the readout chain 1→1→3→3
+    // must hold in pixels through the final frame — three bright slips,
+    // outlined so they survive the red wash even shrunk to 320px
+    ctx.fillStyle = 'rgba(10,8,6,0.78)';
+    ctx.fillRect(14, 126, 196, 52);
+    ctx.strokeStyle = 'rgba(201,162,39,0.65)';
+    ctx.strokeRect(14, 126, 196, 52);
+    for (let i = 0; i < 3; i += 1) {
+      const x = 30 + i * 46;
+      ctx.save();
+      if (i < p.talismans) {
+        ctx.shadowColor = 'rgba(255,220,80,0.95)';
+        ctx.shadowBlur = 16;
+      }
+      ctx.fillStyle = i < p.talismans ? '#ffe14d' : 'rgba(120,100,60,0.35)';
+      ctx.fillRect(x, 134, 26, 36);
+      ctx.restore();
+      if (i < p.talismans) {
+        ctx.strokeStyle = '#fff2b0';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x, 134, 26, 36);
+        ctx.strokeStyle = '#a01818';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 5, 146);
+        ctx.lineTo(x + 21, 146);
+        ctx.moveTo(x + 13, 146);
+        ctx.lineTo(x + 13, 162);
+        ctx.moveTo(x + 6, 166);
+        ctx.lineTo(x + 20, 166);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#e8dcc0';
+    ctx.font = `16px ${SANS}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('符紙', 162, 160);
     return;
   }
   bar(ctx, 18, 16, 210, p.sanity / 100, p.sanity < 45 ? '#c22e2e' : '#7a9a4a', `理智 SANITY ${Math.ceil(p.sanity)}`);
@@ -1597,14 +1623,17 @@ function drawScene(ctx, state, cam) {
     const eScale = 1.22 * (state.entityScaleMul ?? 1);
     const progress = Math.max(0, Math.min(1, 1 - e.vanishT / 0.34));
     // faint broken outline: the silhouette remembered as three sheared bands of
-    // paper edge, wide gaps between them — an outline, never a rebuilt figure
+    // paper edge, wide gaps between them — an outline, never a rebuilt figure.
+    // Drawn dark against the core's bright wash at half alpha: a pale figure
+    // at 0.3 vanished into the light it died in, and blind readers found no
+    // afterimage at all; dark bands read as the remnant they are.
     for (const [y0, y1, ph] of [[-40, -26, 0], [-14, -2, 2.2], [8, 20, 4.1]]) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(e.x - 36 * eScale, e.y + y0 * eScale, 72 * eScale, (y1 - y0) * eScale);
+      ctx.rect(e.x - 40 * eScale, e.y + y0 * eScale, 80 * eScale, (y1 - y0) * eScale);
       ctx.clip();
       ctx.translate(Math.sin(state.time * 26 + ph) * 7 * eScale, 0);
-      drawEffigy(ctx, e.x, e.y, eScale, 0.3, e.sway, '#7a1f1f', {});
+      drawEffigy(ctx, e.x, e.y, eScale, 0.5, e.sway, '#2a0a0a', { face: '#e6d3ac' });
       ctx.restore();
     }
     // torn scraps: eleven larger fragments hung where the figure's outline

@@ -55,14 +55,17 @@ Canvas 2D and ES modules only.
 talismans 1→1→3→3, sanity falling 63→59→35→4.
 
 1. `1-cover.jpg` — 異常： a left-right contrast frame of the same hall, same table,
-   same lanterns, same effigy at the same pinned spot (600,600), no HUD. Left: the
-   cone's rim slices through the face — one eye and cheek lit, the rest of the
-   figure sunk into black (EDGE 顯形， alpha 0.66; staged west of the hall table
-   with the near lantern out, so the rim alone decides the slice — pixel-checked:
-   face row crosses from luminance ~3 to ~250 at the face's centre). Right: the
+   same lanterns, same effigy at the same pinned spot (600,690), no HUD. Left: the
+   cone's rim passes through the figure's outer quarter — hat tip, face and the
+   near shoulder lit, the far arm and robe edge sunk into black (EDGE 顯形，
+   alpha 0.66; the face centre sits inside the 0.2 rad edge band, and the figure
+   stands close enough that its hat tip is well inside the cone's 452px reach,
+   so the silhouette survives a 320px thumbnail — a slice through the face
+   itself, tried in an earlier pass, killed it). Right: the
    beam's core struck it dead-on and the real state machine banished it — eleven
    larger torn fragments hang along the broken outline where it stood, over a
-   faint sheared afterimage (alpha 0.3) (CORE 消散）. The staging runs genuine
+   dark sheared afterimage (alpha 0.5, drawn dark against the core's bright
+   wash so the remnant reads) (CORE 消散）. The staging runs genuine
    steps until the fade completes inside the vanishing window and renders that
    captured post-banish state; the banish fired at light classification
    CORE/cone. Both halves burn at matched brightness, so the disappearance reads
@@ -71,16 +74,22 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
 2. `2-explore.jpg` — 威脅： the study diagonal — the player visible at the cone's
    apex, a talisman glowing gold in the beam's foreground, the effigy beyond it
    half-clipped by the rim (centre offset 0.50 of the 0.52 half-angle), its outer
-   half fallen dark. While it stands manifest, the player's own shadow stretches
-   toward it along the floor, yin-wind wisps curling at their feet. Two hall
+   half fallen dark, framed clear of the objective banner and grown so the
+   thumbnail reads a paper figure, not a droplet. While it stands manifest, the
+   player's own shadow stretches toward it along the floor — a broad dark band
+   with a pale rim and clawed tip, wide enough to cross the lit cone floor
+   visibly — yin-wind wisps curling at their feet. Two hall
    lanterns burn as lit anchors in the lower third so no half of the frame is
    dead black; the paper grain over the dark is set to survive a 4× brightening
-   check (darkest-region std ≈11/255). Measured mean luminance 18.4/255.
+   check (darkest-region std ≈11/255). Measured mean luminance 17.6/255.
 3. `3-seal.jpg` — 反制： the shrine altar centred in the cone, two flames burning
-   and one snuffed candle (candles drawn at 3.4× with haloed flames, countable
-   as two bright dots at 320px; the snuffed wick's smoke is redrawn over the
+   and one snuffed candle (candles drawn at 3.4×; flame cores burn near-white
+   inside tight halos, so the two flames separate from the seal's gold wash and
+   count at 320px — pixel-checked peaks 254/251 against the smoke's dimmer
+   202/224; the snuffed wick's smoke is redrawn over the
    darkness layer — a dead candle punches no light hole, so smoke drawn with
-   the candle body would be buried — and reads as a pale plume),
+   the candle body would be buried — and reads as a pale plume; the ancestral
+   tablets' inscriptions are dulled bronze so they never pass for flames),
    three talismans held, the seal prompt reading E — SEAL 鎮壓 beside its icons,
    gold light pooling down through the frame's lower third so figure, candle row
    and prompt form one lit field, the effigy at the cone's edge beside the altar.
@@ -89,15 +98,18 @@ talismans 1→1→3→3, sanity falling 63→59→35→4.
    and the mouth torn wide — shapes heavy enough to read at 320px — the cone's rim
    slicing the face, one half warm-lit, one half fallen dark, the frame's right
    side sinking into vignette, sanity at 4 (red readout) with the three held
-   talismans still lit in the HUD — the readout chain 1→1→3→3 holds in pixels
+   talismans oversized and outlined in the HUD, drawn after the red dread wash
+   so their gold survives it — the readout chain 1→1→3→3 holds in pixels
    through the final frame — the verdict on a dark plate, the restart line
    under it. The horror peak the first three frames build toward.
 
 All four were checked thumbnail-first at 320px wide (downscale, then judge,
-without the full-size frame to complete the picture): the cover's left/right
-contrast and EDGE/CORE pills read; explore keeps its anchors — gold talisman,
-rim-clipped figure, two lanterns below; seal's two flames count and the smoke
-plume shows; death's face, verdict line and three lit talisman slips read.
+without the full-size frame to complete the picture): the cover's left paper
+figure — hat, white face, red robe — and its right-hand fragments read, EDGE/CORE
+pills legible; explore keeps its anchors — gold talisman, rim-clipped figure,
+the stretched shadow, two lanterns below; seal's two flames count as separated
+white-cored peaks and the smoke plume shows; death's face, verdict line and
+three lit talisman slips read.
 
 ## Files
 
