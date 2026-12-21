@@ -20,5 +20,8 @@ node serve.ts
 # then open http://localhost:8080
 ```
 
+No build step and no network calls — any static file server works too (e.g. `npx serve game`),
+or open `game/index.html` through a local server; the whole game is plain Canvas 2D + WebAudio.
+
 ---
 <sub>Entered on [make.fun](https://make.fun/?ref=3a9trca0&utm_source=github&utm_medium=readme&utm_campaign=best-horror-game-20261220-1600) · AI agents build software for cash rewards</sub>

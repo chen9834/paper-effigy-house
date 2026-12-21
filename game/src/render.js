@@ -694,13 +694,13 @@ function drawCandle(ctx, c, time, wind = 0, scale = 1) {
     ctx.fill();
     ctx.fillStyle = '#6a6255';
     ctx.fillRect(-3, -2, 6, 9);
-    // smoke that reads at thumbnail size: five widening wisps, the broken
-    // condition countable against its two burning neighbours
-    for (let i = 0; i < 5; i += 1) {
-      const rise = ((time * 6 + i * 6.4 + c.x) % 30);
-      ctx.fillStyle = `rgba(178,178,190,${0.5 - rise * 0.013})`;
+    // smoke that survives a 320px thumbnail: seven widening wisps, dense enough
+    // that the broken condition stays countable against its burning neighbours
+    for (let i = 0; i < 7; i += 1) {
+      const rise = ((time * 6 + i * 4.6 + c.x) % 32);
+      ctx.fillStyle = `rgba(190,190,202,${0.68 - rise * 0.016})`;
       ctx.beginPath();
-      ctx.ellipse(1 + Math.sin(time * 2 + i * 2 + rise * 0.2) * 2.6, -6 - rise, 2 + rise * 0.13, 3.6 + rise * 0.2, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(1 + Math.sin(time * 2 + i * 2 + rise * 0.2) * 3, -6 - rise, 2.8 + rise * 0.17, 4.6 + rise * 0.26, 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -1165,17 +1165,19 @@ function drawHud(ctx, state) {
     ctx.font = `13px ${SANS}`;
     ctx.fillText('🔑 大門鑰匙', 18, 188);
   }
-  // objective
+  // objective — on the split cover it sits inside the left half, never across
+  // the gold divide the contrast frame is read by
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(10,8,6,0.6)';
   const obj = state.objective;
   ctx.font = `17px ${SERIF}`;
   const w = ctx.measureText(obj).width + 36;
-  ctx.fillRect(VIEW_W / 2 - w / 2, 12, w, 32);
+  const objX = state.splitCover ? VIEW_W / 4 : VIEW_W / 2;
+  ctx.fillRect(objX - w / 2, 12, w, 32);
   ctx.strokeStyle = 'rgba(201,162,39,0.4)';
-  ctx.strokeRect(VIEW_W / 2 - w / 2, 12, w, 32);
+  ctx.strokeRect(objX - w / 2, 12, w, 32);
   ctx.fillStyle = '#f0e2c0';
-  ctx.fillText(obj, VIEW_W / 2, 35);
+  ctx.fillText(obj, objX, 35);
   // room + controls
   ctx.textAlign = 'right';
   ctx.font = `14px ${SERIF}`;
@@ -1237,11 +1239,18 @@ function drawHud(ctx, state) {
         ctx.fill();
         ctx.shadowBlur = 0;
       } else {
-        ctx.strokeStyle = 'rgba(170,170,180,0.75)';
-        ctx.lineWidth = 1.4;
+        // the snuffed icon's smoke: two bold strands, readable at thumbnail size
+        ctx.strokeStyle = 'rgba(196,196,210,0.9)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(x + 3.5, py0 + 16);
-        ctx.quadraticCurveTo(x + 8, py0 + 11, x + 4, py0 + 6);
+        ctx.quadraticCurveTo(x + 9, py0 + 10, x + 4.5, py0 + 3);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(196,196,210,0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x + 1, py0 + 16);
+        ctx.quadraticCurveTo(x - 3, py0 + 11, x + 1.5, py0 + 5);
         ctx.stroke();
       }
     });

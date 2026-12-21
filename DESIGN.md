@@ -56,19 +56,23 @@ Canvas 2D and ES modules only.
    the fade completes inside the vanishing window and renders that captured post-banish
    state; the banish fired at light classification CORE/cone, coneT≈0.016. The whole
    three-link causality — edge shows, core destroys — is inside the contact sheet, and
-   the label matches the rendered state exactly.
-2. `2-explore.jpg` — 威脅： the study pulled in close, a talisman glowing between the
-   player and the effigy standing large at the beam's rim near the frame's centre —
-   danger and goal in one tight field. While it stands manifest, the player's own
+   the label matches the rendered state exactly. Framed tight on the altar table so the
+   pair fills the frame; the objective banner sits inside the left half, never across
+   the divide; both halves render the figure at one identical pinned position.
+2. `2-explore.jpg` — 威脅： the study pulled in close, the effigy standing large at the
+   beam's rim as the frame's first focal point, a talisman glowing below-left of it —
+   danger reads before the goal. While it stands manifest, the player's own
    shadow stretches toward it along the floor, a red crack at their feet.
 3. `3-seal.jpg` — 反制： the shrine altar in one compact field, two candles burning
    and one snuffed (smoke rising), three talismans held, the icon seal prompt up,
    gold light gathering over the altar, the effigy looming at the cone's rim right
    beside the candle row it is about to be sealed against.
 4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and
-   fills the frame, its paper face cracked, mouth torn, sockets hollowed, the cone's
-   rim a hard bright edge slicing across face and robe, sanity at 4 (red readout),
-   oil at 9, yin-wind at full. The horror peak the first three frames build toward.
+   fills the frame (face oval ≈30% of frame height, hat and face ≈56%), its paper
+   face cracked, mouth torn, sockets hollowed, the cone's rim a hard bright edge
+   slicing the face — one half lit, one half fallen dark — sanity at 4 (red readout),
+   oil at 9, the yin-wind in a lull so the beam still reaches. The horror peak the
+   first three frames build toward.
 
 All four were checked by the author at 320px wide: the pointed-hat figure stays readable
 (author self-check, not a blind test).
