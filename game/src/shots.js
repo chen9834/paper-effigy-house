@@ -3,7 +3,7 @@
 // the game itself, never a mock-up. The cover is the climax: the thing at the beam's rim.
 import { CONE_HALF, EDGE_BAND, STEP, TILE } from './config.js';
 import { ENTITY_MANIFEST, ENTITY_SEALED } from './entity.js';
-import { SCREEN_ESCAPE, SCREEN_PLAY } from './render.js';
+import { SCREEN_DEAD, SCREEN_ESCAPE, SCREEN_PLAY } from './render.js';
 import { updateObjective } from './game.js';
 
 const at = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
@@ -44,6 +44,23 @@ export function stageShot(name, state, step) {
     // one altar candle already snuffed: the seal hangs on the two still burning
     state.house.candles[0].lit = false;
     state.time = 187;
+  } else if (name === 'death' || name === 'deathpanel') {
+    // evidence chain frame 4: the climax — the effigy has stepped out of the rim and is on
+    // the player, sanity all but gone. 'death' holds the caught instant in play (red sanity
+    // readout, the figure filling the frame); 'deathpanel' is the same moment under the
+    // death screen. Both are real rendered states, settled like every other frame.
+    p.x = 760;
+    p.y = 800;
+    e.x = 672;
+    e.y = 700;
+    p.aim = aimAtEdge(p, e);
+    state.entityScaleMul = 5.0;
+    state.camOverride = { x: 72, y: 360 };
+    p.sanity = 4;
+    p.oil = 9;
+    p.talismans = 2;
+    state.wind.level = 0.85;
+    state.time = 167;
   } else if (name === 'escape') {
     Object.assign(p, at(21, 29));
     p.aim = Math.PI / 2;
@@ -85,6 +102,24 @@ export function stageShot(name, state, step) {
     e.alpha = 0.66;
     e.sway = 1.3;
     p.aim = aimAtEdge(p, e);
+  }
+  if (name === 'death' || name === 'deathpanel') {
+    // pin the caught instant: the figure back at its staged spot, fully stepped out of the
+    // rim (alpha 0.95, as the game's own caught state sets it), sanity pinned at 4
+    e.x = 672;
+    e.y = 700;
+    e.state = ENTITY_MANIFEST;
+    e.alpha = 0.95;
+    e.sway = 1.3;
+    p.aim = aimAtEdge(p, e);
+    p.sanity = 4;
+    p.oil = 9;
+    if (name === 'deathpanel') {
+      state.screen = SCREEN_DEAD;
+      state.deathCause = 'caught';
+    } else {
+      state.screen = SCREEN_PLAY;
+    }
   }
   if (name === 'seal') {
     // pin the candle state after settling: two altar candles burning, one snuffed

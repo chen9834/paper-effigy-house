@@ -54,9 +54,12 @@ Canvas 2D and ES modules only.
    talisman glows on the floor — danger and goal in one frame.
 3. `3-seal.jpg` — 反制： the shrine altar, two candles burning and one snuffed, three talismans
    held, the seal prompt up, the effigy at the rim.
-4. `4-escape.jpg` — 解決： dawn through the opened gate, the sealed ending.
+4. `4-death.jpg` — 高潮： the caught instant — the effigy stepped out of the rim and fills
+   the frame, the cone's edge slicing across it, sanity at 4 (red readout), oil at 9,
+   yin-wind at full. The horror peak the first three frames build toward.
 
-All four pass a 320px-wide thumbnail self-check: the pointed-hat figure stays readable.
+All four were checked by the author at 320px wide: the pointed-hat figure stays readable
+(author self-check, not a blind test).
 
 ## Files
 

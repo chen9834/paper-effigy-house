@@ -1,5 +1,5 @@
 // Bootstrap: canvas, keyboard and mouse input, the fixed-step loop, and shot mode for the
-// screenshot pipeline (?shot=cover|explore|seal|escape&seed=N renders one staged frame).
+// screenshot pipeline (?shot=cover|explore|seal|escape|death&seed=N renders one staged frame).
 import { STEP, VIEW_H, VIEW_W } from './config.js';
 import { createGame, stepGame } from './game.js';
 import { render } from './render.js';
